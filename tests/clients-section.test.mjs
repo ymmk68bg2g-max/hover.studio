@@ -233,7 +233,11 @@ for (const locale of ["ua", "en"]) {
     const html = serverRender({ locale, clients, testimonials: [reviews[0]] });
     assert.match(html, /<section\b[^>]*id="clients"/);
     assert.equal((html.match(/id="clients"/g) ?? []).length, 1);
-    assert.match(html, locale === "ua" ? /Наші клієнти/ : /Our clients/);
+    const label = locale === "ua" ? "Наші клієнти" : "Our clients";
+    const title = locale === "ua" ? "Різні сфери. Спільна увага до результату." : "Different industries. The same attention to the outcome.";
+    assert.equal(html.split(label).length - 1, 1);
+    assert.equal(html.split(title).length - 1, 1);
+    assert.ok(html.includes(`id="clients-heading">${title}</h2>`));
     assert.match(html, locale === "ua" ? /Обрані клієнти/ : /Selected clients/);
     assert.equal((html.match(/<blockquote\b/g) ?? []).length, 1);
     assert.ok(html.includes(reviews[0].quote));

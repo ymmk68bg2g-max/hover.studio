@@ -10,8 +10,8 @@ import styles from "./clients-section.module.css";
 
 const copy = {
   ua: {
-    title: "Наші клієнти",
-    subheading: "Різні сфери. Спільна увага до результату.",
+    label: "Наші клієнти",
+    title: "Різні сфери. Спільна увага до результату.",
     description: "Створюємо сайти для різних напрямів — від енергетики, стоматології, виробництва й постачання обладнання до барів, ресторанів і персональних портфоліо. Починаємо із задачі: що потрібно пояснити, кому й до якої дії привести відвідувача. Тому структура та візуальна подача залежать від бізнесу, а не від готового шаблону.",
     clients: "Обрані клієнти",
     testimonial: "Відгук клієнта",
@@ -22,8 +22,8 @@ const copy = {
     positionStatus: (current: number, total: number) => `Позиція ${current} із ${total}. Повтор того самого відгуку.`,
   },
   en: {
-    title: "Our clients",
-    subheading: "Different industries. The same attention to the outcome.",
+    label: "Our clients",
+    title: "Different industries. The same attention to the outcome.",
     description: "We create websites across different fields — from energy, dentistry and equipment manufacturing and supply to bars, restaurants and personal portfolios. We start with the task: what needs to be communicated, to whom, and what the visitor should do next. The structure and visual direction follow the business, not a ready-made template.",
     clients: "Selected clients",
     testimonial: "Client testimonial",
@@ -166,9 +166,8 @@ export function ClientsSection({ locale, clients, testimonials, repeatSingleRevi
     >
       <div className={styles.composition}>
         <header className={styles.intro}>
-          <p className={styles.sectionLabel}><span aria-hidden="true">09 / </span>{text.title}</p>
+          <p className={styles.sectionLabel}><span aria-hidden="true">09 / </span>{text.label}</p>
           <h2 className={styles.title} id="clients-heading">{text.title}</h2>
-          <h3 className={styles.subheading}>{text.subheading}</h3>
           <p className={styles.description}>{text.description}</p>
         </header>
 
