@@ -49,15 +49,7 @@
   font-weight: 500;
   letter-spacing: -0.01em;
   line-height: 1.18;
-}
-
-.subheading {
-  margin: 0 0 1.1rem;
-  font-size: var(--content-subheading-size, 1.375rem);
-  font-weight: 500;
-  letter-spacing: normal;
-  line-height: 1.3;
-  text-wrap: pretty;
+  text-wrap: balance;
 }
 
 .description {
@@ -275,7 +267,6 @@
   .section { padding: 5rem 1.1rem; }
   .composition { gap: 2.5rem; }
   .title { margin: 1.5rem 0 1.5rem; }
-  .subheading { max-width: 30ch; }
   .quote { font-size: 1.375rem; line-height: 1.45; }
   .attribution { align-items: flex-start; gap: 0.875rem; margin-top: 1.75rem; }
   .reviewFooter { gap: 1.25rem; margin-top: 1.75rem; }
