@@ -82,10 +82,10 @@ function serverRender(props) {
 
 // Run the component's actual hooks and callbacks against deterministic timers.
 // There is no browser, network, analytics API, or form submission in this suite.
-function fixture({ locale = "ua", testimonials = reviews, logos = clients, reduced = false } = {}) {
+function fixture({ locale = "ua", testimonials = reviews, logos = clients, reduced = false, repeatSingleReview = false } = {}) {
   const slots = [], timers = new Map(), frames = new Map(), listeners = new Map();
   let hookIndex = 0, dirty = false, effects = [], tree, timerSequence = 0, now = 0;
-  const props = { locale, testimonials, clients: logos };
+  const props = { locale, testimonials, clients: logos, repeatSingleReview };
   const media = {
     matches: reduced,
     addEventListener(type, callback) { listeners.set(callback, type); },
@@ -243,7 +243,7 @@ for (const locale of ["ua", "en"]) {
 
   test(`${locale}: empty or draft-only testimonials never create a fake quote or empty carousel`, () => {
     for (const testimonials of [[], [{ ...reviews[0], status: "draft" }]]) {
-      const html = serverRender({ locale, clients, testimonials });
+      const html = serverRender({ locale, clients, testimonials, repeatSingleReview: true });
       assert.match(html, /id="clients"/);
       assert.doesNotMatch(html, /<blockquote|<button|Fixture quote|Fixture author|01\s*\/\s*0/);
       assert.ok(html.includes(clients[0].name), "Confirmed client identity remains available");
@@ -265,6 +265,39 @@ for (const locale of ["ua", "en"]) {
     assert.equal((html.match(new RegExp(`src="${approved.avatarSrc}"`, "g")) ?? []).length, 1);
     assert.equal(JSON.stringify(data.testimonials), before, "Rendering never duplicates or mutates approved data");
     assert.equal(data.testimonials.length, 1);
+  });
+
+  test(`${locale}: both carousel positions keep the same approved quote, author, portrait and links`, () => {
+    const { getClientsContent } = loadModule("client-data.ts");
+    const { clients: logos, testimonials } = getClientsContent(locale);
+    const [approved] = testimonials;
+    const originalData = JSON.stringify(testimonials);
+    const p = fixture({ locale, testimonials, logos, repeatSingleReview: true });
+    const assertView = position => {
+      assertRecord(p.tree, approved, testimonials);
+      assertPosition(p.tree, position, 2, approved);
+      const links = byType(p.tree, "a").filter(node => node.props.className === "caseLink");
+      assert.deepEqual(
+        links.map(node => ({ href: node.props.href, label: text(node) })),
+        Array.from(approved.caseLinks, ({ href, label }) => ({ href, label })),
+      );
+      assert.equal(p.pendingTimers, 0);
+    };
+    assert.equal(p.controls.length, 2);
+    assert.ok(p.controls.every(button => byType(button, "svg").length === 1));
+    assertView(1);
+    for (const [direction, position] of [[1, 2], [1, 1], [-1, 2], [-1, 1]]) {
+      p.click(direction);
+      p.settle();
+      assertView(position);
+      const live = byData(p.tree, "aria-live");
+      assert.equal(live.length, 1);
+      assert.match(text(live[0]), locale === "ua"
+        ? new RegExp(`Позиція ${position} із 2.*того самого відгуку`, "i")
+        : new RegExp(`Position ${position} of 2.*same testimonial`, "i"));
+    }
+    assert.equal(JSON.stringify(testimonials), originalData);
+    p.unmount();
   });
 
   test(`${locale}: manual navigation switches the quote, author, portrait, case links and related client together`, () => {
@@ -333,7 +366,7 @@ test("a manual transition switches complete records in 300 ms without exposing t
 
 test("rapid batched navigation resolves to the correct record without creating repeat slots", () => {
   const records = reviews.slice(0, 2);
-  const p = fixture({ testimonials: records });
+  const p = fixture({ testimonials: records, repeatSingleReview: true });
   let current = 0;
   for (const directions of [[1, 1, 1], [-1, -1, -1], [1, -1], [1, 1], [-1]]) {
     p.batch(directions);
@@ -344,8 +377,6 @@ test("rapid batched navigation resolves to the correct record without creating r
     assertRecord(p.tree, records[current], records);
     assert.equal(p.pendingTimers, 0);
   }
-  assert.doesNotMatch(appSource("clients-section.tsx"), /repeatSingleReview|positionStatus|:position-/);
-  assert.doesNotMatch(appSource("site-client.tsx"), /repeatSingleReview/);
   p.unmount();
 });
 
@@ -581,7 +612,9 @@ for (const locale of ["ua", "en"]) {
     assert.doesNotMatch(html, /id="testimonials"|demo-profile|Демонстраційний відгук|Demo testimonial/);
     assert.equal((html.match(/<blockquote\b/g) ?? []).length, 1);
     const clientsHtml = html.slice(html.indexOf('id="clients"'), html.indexOf('id="faq"'));
-    assert.doesNotMatch(clientsHtml, /<button\b|01\s*\/\s*0[12]|vladyslav-isakov|Владислав Ісаков|Vladyslav Isakov|roland\.dental/);
+    assert.equal((clientsHtml.match(/<button\b/g) ?? []).length, 2);
+    assert.match(clientsHtml, /01\s*\/\s*02/);
+    assert.doesNotMatch(clientsHtml, /vladyslav-isakov|Владислав Ісаков|Vladyslav Isakov|roland\.dental/);
     assert.match(clientsHtml, /data-testimonial-id="oleksandr-kastronov"/);
     assert.match(clientsHtml, /data-testimonial-position="1"/);
   });
