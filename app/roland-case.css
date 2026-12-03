@@ -1,0 +1,128 @@
+.project-media.tone-roland,
+.case-cover.case-tone-roland.has-real-preview {
+  aspect-ratio: 2541 / 1404;
+  min-height: 0;
+  background: #091e3d;
+}
+
+.project-media.tone-roland.has-real-preview img,
+.case-cover.case-tone-roland img {
+  object-fit: contain;
+}
+
+.project-media.tone-roland.has-real-preview img {
+  filter: none;
+}
+
+.roland-chapter-title {
+  max-width: 19ch;
+  margin: 0 0 1.5rem;
+  font-size: clamp(2rem, 4vw, 4rem);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.roland-chapter-copy {
+  max-width: 44rem;
+  margin: 0;
+}
+
+.roland-screen {
+  min-width: 0;
+  margin: 0;
+}
+
+.roland-screen img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+}
+
+.roland-screen figcaption,
+.roland-model-list span {
+  color: #63635d;
+  font-family: "IBM Plex Mono", Consolas, monospace;
+  font-size: clamp(0.6875rem, 1.1vw, 0.8125rem);
+  line-height: 1.5;
+}
+
+.roland-screen figcaption {
+  margin-top: 0.75rem;
+}
+
+.roland-catalogue {
+  margin-top: clamp(1.75rem, 4vw, 4rem);
+}
+
+.roland-model-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 2rem 0 0;
+  padding: 0;
+  border-block: 1px solid var(--line);
+  list-style: none;
+}
+
+.roland-model-list li {
+  display: grid;
+  align-content: start;
+  gap: 0.45rem;
+  padding: 1.25rem 0.875rem 1.25rem 0;
+}
+
+.roland-model-list strong {
+  font-size: clamp(1rem, 1.65vw, 1.625rem);
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.roland-direction {
+  padding: clamp(1.25rem, 4vw, 4rem);
+  border-top: 3px solid #88cc26;
+  background: #091e3d;
+  color: #f5f7f9;
+}
+
+.roland-direction .roland-chapter-title {
+  color: #a0da45;
+}
+
+.roland-direction .roland-chapter-copy {
+  color: inherit;
+}
+
+.roland-mobile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
+  align-items: start;
+  gap: clamp(1.75rem, 4vw, 4rem);
+}
+
+.roland-mobile-screen {
+  justify-self: center;
+  width: 100%;
+  max-width: 21rem;
+}
+
+@media (max-width: 960px) {
+  .roland-mobile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .roland-mobile-screen {
+    justify-self: start;
+  }
+}
+
+@media (max-width: 760px) {
+  .roland-model-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .roland-model-list li:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+}

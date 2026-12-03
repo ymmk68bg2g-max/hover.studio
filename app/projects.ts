@@ -1,9 +1,12 @@
 import { solarCityCaseCopy } from "./solarcity-case-copy";
 import { blueprintCaseCopy } from "./blueprint-case-copy";
 
-export const projectSlugs = ["solarcity", "solarfamily", "yevai", "ai-commercial-blueprint"] as const;
+export const projectSlugs = ["solarcity", "roland", "solarfamily", "yevai"] as const;
 
-export type ProjectSlug = (typeof projectSlugs)[number];
+// Preserve direct access to the previous Blueprint case outside the portfolio.
+export const caseSlugs = [...projectSlugs, "ai-commercial-blueprint"] as const;
+
+export type ProjectSlug = (typeof caseSlugs)[number];
 export type ProjectLocale = "en" | "ua";
 
 type ProjectCopy = {
@@ -31,6 +34,15 @@ const shared = {
     preview: "/previews/solarcity-corporate.png",
     live: "https://www.solarcity.ua/",
     tone: "dark",
+  },
+  roland: {
+    title: "ROLAND",
+    client: "Yamamoto Dental Group",
+    languages: "UA",
+    year: "2026",
+    preview: "/previews/roland-dental.webp",
+    live: "https://roland.dental/",
+    tone: "roland",
   },
   solarfamily: {
     title: "SOLARFAMILY",
@@ -71,6 +83,14 @@ const localized: Record<ProjectLocale, Record<ProjectSlug, Omit<ProjectCopy, key
       scope: "STRATEGY / UX/UI / DEVELOPMENT / MOTION",
       description: solarCityCaseCopy.en.description,
     },
+    roland: {
+      category: "DENTAL EQUIPMENT CATALOGUE",
+      industry: "Dental equipment / CAD/CAM",
+      siteType: "Product catalogue website",
+      services: "UX/UI design / front-end development",
+      scope: "UX/UI DESIGN / FRONT-END DEVELOPMENT",
+      description: "A website for Yamamoto Dental Group showcasing DGSHAPE dental CAD/CAM milling machines, with individual model pages and a direct route to consultation.",
+    },
     solarfamily: {
       category: "CORPORATE WEBSITE",
       industry: "Energy engineering",
@@ -105,6 +125,14 @@ const localized: Record<ProjectLocale, Record<ProjectSlug, Omit<ProjectCopy, key
       scope: "СТРАТЕГІЯ / UX/UI / РОЗРОБКА / MOTION",
       description: solarCityCaseCopy.ua.description,
     },
+    roland: {
+      category: "КАТАЛОГ СТОМАТОЛОГІЧНОГО ОБЛАДНАННЯ",
+      industry: "Стоматологічне обладнання / CAD/CAM",
+      siteType: "Сайт-каталог",
+      services: "UX/UI-дизайн / фронтенд-розробка",
+      scope: "UX/UI-ДИЗАЙН / ФРОНТЕНД-РОЗРОБКА",
+      description: "Сайт Yamamoto Dental Group для презентації стоматологічних CAD/CAM-фрезерів DGSHAPE зі сторінками моделей і можливістю звернутися за консультацією.",
+    },
     solarfamily: {
       category: "КОРПОРАТИВНИЙ САЙТ",
       industry: "Енергетична інженерія",
@@ -137,6 +165,6 @@ export function getProject(locale: ProjectLocale, slug: ProjectSlug): ProjectCop
 }
 
 export function getNextProject(slug: ProjectSlug): ProjectSlug {
-  const index = projectSlugs.indexOf(slug);
+  const index = projectSlugs.findIndex((project) => project === slug);
   return projectSlugs[(index + 1) % projectSlugs.length];
 }

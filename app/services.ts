@@ -67,7 +67,7 @@ const servicesByLocale = {
         "We clarify the offer and the intended action, define the page logic, establish the visual direction, then design, build and review the responsive implementation.",
       estimate:
         "Timing and the final estimate depend on the amount and readiness of content, required functionality, integrations and motion. The exact scope is confirmed before work begins; international pricing is quoted separately.",
-      relatedWork: ["ai-commercial-blueprint"],
+      relatedWork: [],
     },
     "business-websites": {
       name: "BUSINESS WEBSITE",
@@ -95,7 +95,7 @@ const servicesByLocale = {
         "We review the business, audience and available materials, shape the architecture, create a coherent interface system, then build and review the agreed pages across devices.",
       estimate:
         "Timing and the final estimate depend on the number of unique page types, languages, material readiness, CMS, integrations and motion. The exact scope is confirmed before work begins; international pricing is quoted separately.",
-      relatedWork: ["yevai"],
+      relatedWork: ["roland", "yevai"],
     },
     "corporate-websites": {
       name: "CORPORATE WEBSITE",
@@ -151,7 +151,7 @@ const servicesByLocale = {
         "We define the communication goal and creative direction, test the core interaction ideas, build the responsive interface and refine motion and behaviour in the working implementation.",
       estimate:
         "Timing and budget are estimated individually according to the creative concept, number of unique states, interaction and motion complexity, content readiness and technical requirements.",
-      relatedWork: ["solarcity", "ai-commercial-blueprint"],
+      relatedWork: ["solarcity", "roland"],
     },
     "website-care": {
       name: "WEBSITE CARE",
@@ -237,7 +237,7 @@ const servicesByLocale = {
         "Уточнюємо пропозицію та цільову дію, визначаємо логіку сторінки й візуальний напрям, після чого проєктуємо, розробляємо та перевіряємо адаптивну реалізацію.",
       estimate:
         "Строк і фінальна оцінка залежать від обсягу та готовності контенту, потрібної функціональності, інтеграцій і motion. Точний обсяг фіксуємо до початку роботи; для міжнародних проєктів ціну розраховуємо окремо.",
-      relatedWork: ["ai-commercial-blueprint"],
+      relatedWork: [],
     },
     "business-websites": {
       name: "БІЗНЕС-САЙТ",
@@ -265,7 +265,7 @@ const servicesByLocale = {
         "Аналізуємо бізнес, аудиторію та наявні матеріали, формуємо архітектуру й цілісну систему інтерфейсу, після чого розробляємо та перевіряємо погоджені сторінки на різних пристроях.",
       estimate:
         "Строк і фінальна оцінка залежать від кількості унікальних типів сторінок, мов, готовності матеріалів, CMS, інтеграцій і motion. Точний обсяг фіксуємо до початку роботи; для міжнародних проєктів ціну розраховуємо окремо.",
-      relatedWork: ["yevai"],
+      relatedWork: ["roland", "yevai"],
     },
     "corporate-websites": {
       name: "КОРПОРАТИВНИЙ САЙТ",
@@ -321,7 +321,7 @@ const servicesByLocale = {
         "Визначаємо комунікаційну ціль і креативний напрям, перевіряємо ключові інтерактивні ідеї, будуємо адаптивний інтерфейс і допрацьовуємо motion та поведінку в робочій реалізації.",
       estimate:
         "Строк і бюджет оцінюємо індивідуально — відповідно до креативної концепції, кількості унікальних станів, складності взаємодії та motion, готовності контенту й технічних вимог.",
-      relatedWork: ["solarcity", "ai-commercial-blueprint"],
+      relatedWork: ["solarcity", "roland"],
     },
     "website-care": {
       name: "ПІДТРИМКА САЙТУ",

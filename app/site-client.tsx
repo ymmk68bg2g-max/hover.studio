@@ -48,9 +48,9 @@ const content = {
       note: "SELECTED DIGITAL WORK / 2026",
       projects: [
         { title: "SOLARCITY", slug: "solarcity", meta: "ENERGY HOLDING / 2026", description: "Corporate digital platform for an energy holding.", scope: "STRATEGY / UX/UI / DEVELOPMENT / MOTION", code: "SC—01", tone: "dark", preview: "/previews/solarcity-corporate.png", mobilePreview: null, live: "https://www.solarcity.ua/" },
+        { title: "ROLAND", slug: "roland", meta: "DENTAL EQUIPMENT / 2026", description: "A catalogue of DGSHAPE CAD/CAM milling machines for dental labs and clinics.", scope: "UX/UI DESIGN / FRONT-END DEVELOPMENT", tone: "roland", preview: "/previews/roland-dental.webp", live: "https://roland.dental/" },
         { title: "SOLARFAMILY", slug: "solarfamily", meta: "ENERGY ENGINEERING / 2026", description: "Solar generation, energy storage and EV charging — one engineering platform.", scope: "STRATEGY / UX/UI / DEVELOPMENT / MOTION", code: "SF—02", tone: "warm", preview: "/previews/solarfamily-published.webp", mobilePreview: null, live: "https://solarfamily.ua/" },
         { title: "YEVAI", slug: "yevai", meta: "CREATIVE PLATFORM / 2026", description: "Creative portfolio and AI production platform.", scope: "STRATEGY / ART DIRECTION / UX/UI / DEVELOPMENT", code: "YV—03", tone: "yevai", preview: "/previews/yevai-home.png", mobilePreview: "/previews/yevai-mobile.jpg", live: "https://yevai.dev/" },
-        { title: "AI COMMERCIAL BLUEPRINT", slug: "ai-commercial-blueprint", meta: "DIGITAL PRODUCT / 2026", description: "Educational digital product and conversion-focused landing experience.", scope: "STRATEGY / UX/UI / DEVELOPMENT / MOTION", code: "AC—04", tone: "blueprint", preview: "/previews/ai-commercial-blueprint-cover.png", mobilePreview: "/previews/ai-commercial-blueprint-mobile.jpg", live: null },
       ],
       placeholder: "PROJECT MEDIA / READY TO REPLACE",
       view: "VIEW CASE",
@@ -134,9 +134,9 @@ const content = {
       note: "ОБРАНІ DIGITAL-ПРОЄКТИ / 2026",
       projects: [
         { title: "SOLARCITY", slug: "solarcity", meta: "ЕНЕРГЕТИЧНИЙ ХОЛДИНГ / 2026", description: "Корпоративна digital-платформа для енергетичного холдингу.", scope: "СТРАТЕГІЯ / UX/UI / РОЗРОБКА / MOTION", code: "SC—01", tone: "dark", preview: "/previews/solarcity-corporate.png", mobilePreview: null, live: "https://www.solarcity.ua/" },
+        { title: "ROLAND", slug: "roland", meta: "СТОМАТОЛОГІЧНЕ ОБЛАДНАННЯ / 2026", description: "Сайт-каталог CAD/CAM-фрезерів DGSHAPE для зуботехнічних лабораторій і стоматологічних клінік.", scope: "UX/UI-ДИЗАЙН / FRONT-END РОЗРОБКА", tone: "roland", preview: "/previews/roland-dental.webp", live: "https://roland.dental/" },
         { title: "SOLARFAMILY", slug: "solarfamily", meta: "ЕНЕРГЕТИЧНА ІНЖЕНЕРІЯ / 2026", description: "Сонячна генерація, накопичення енергії та зарядна інфраструктура — в єдиній інженерній платформі.", scope: "СТРАТЕГІЯ / UX/UI / РОЗРОБКА / MOTION", code: "SF—02", tone: "warm", preview: "/previews/solarfamily-published.webp", mobilePreview: null, live: "https://solarfamily.ua/" },
         { title: "YEVAI", slug: "yevai", meta: "КРЕАТИВНА ПЛАТФОРМА / 2026", description: "Креативне портфоліо та платформа AI-продакшну.", scope: "СТРАТЕГІЯ / АРТДИРЕКШН / UX/UI / РОЗРОБКА", code: "YV—03", tone: "yevai", preview: "/previews/yevai-home.png", mobilePreview: "/previews/yevai-mobile.jpg", live: "https://yevai.dev/" },
-        { title: "AI COMMERCIAL BLUEPRINT", slug: "ai-commercial-blueprint", meta: "DIGITAL-ПРОДУКТ / 2026", description: "Освітній digital-продукт і conversion-focused landing experience.", scope: "СТРАТЕГІЯ / UX/UI / РОЗРОБКА / MOTION", code: "AC—04", tone: "blueprint", preview: "/previews/ai-commercial-blueprint-cover.png", mobilePreview: "/previews/ai-commercial-blueprint-mobile.jpg", live: null },
       ],
       placeholder: "МАТЕРІАЛИ ПРОЄКТУ / ГОТОВІ ДО ЗАМІНИ",
       view: "ДИВИТИСЯ КЕЙС",

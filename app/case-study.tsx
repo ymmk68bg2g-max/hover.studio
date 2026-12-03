@@ -8,6 +8,7 @@ import { SolarFamilyCaseSection } from "./solarfamily-case";
 import { SolarCityCaseSection } from "./solarcity-case";
 import { CaseTaskMotion } from "./case-task-motion";
 import { BlueprintCaseSection } from "./blueprint-case";
+import { RolandCaseDetails, rolandHeroAlt } from "./roland-case";
 import { UiArrow } from "./ui-arrow";
 
 const labels = {
@@ -475,6 +476,7 @@ export function CaseStudy({ locale, slug }: { locale: ProjectLocale; slug: Proje
   const isSolarFamily = slug === "solarfamily";
   const isSolarCity = slug === "solarcity";
   const isBlueprint = slug === "ai-commercial-blueprint";
+  const isRoland = slug === "roland";
   const caseSections = isSolarCity
     ? [...t.sections.slice(0, 5), "MOTION / INTERACTION", ...t.sections.slice(6)]
     : t.sections;
@@ -517,7 +519,7 @@ export function CaseStudy({ locale, slug }: { locale: ProjectLocale; slug: Proje
             ) : (
               <Image
                 src={project.preview}
-                alt={isSolarCity ? locale === "ua" ? "Головний екран корпоративного сайту SolarCity" : "SolarCity corporate website opening screen" : `${project.title} website preview`}
+                alt={isRoland ? rolandHeroAlt[locale] : isSolarCity ? locale === "ua" ? "Головний екран корпоративного сайту SolarCity" : "SolarCity corporate website opening screen" : `${project.title} website preview`}
                 style={isSolarFamily || isSolarCity ? { objectFit: "contain" } : undefined}
                 fill
                 priority
@@ -539,22 +541,24 @@ export function CaseStudy({ locale, slug }: { locale: ProjectLocale; slug: Proje
           ))}
         </section>
 
-        <section className="case-sections">
-          {caseSections.map((title, index) => (
-            <article key={title} data-scroll-region={`case-section-${index}`}>
-              <span>{String(index + 1).padStart(2, "0")} / {title}</span>
-              {isYevai
-                ? <YevaiCaseSection index={index} locale={locale} />
-                : isSolarFamily
-                  ? <SolarFamilyCaseSection index={index} locale={locale} />
-                  : isSolarCity
-                    ? <SolarCityCaseSection index={index} locale={locale} />
-                    : isBlueprint
-                      ? <BlueprintCaseSection index={index} locale={locale} />
-                      : <div className="case-placeholder"><p className="case-text-lead">{t.pending}</p><small>{t.status}</small></div>}
-            </article>
-          ))}
-        </section>
+        {isRoland ? <RolandCaseDetails locale={locale} /> : (
+          <section className="case-sections">
+            {caseSections.map((title, index) => (
+              <article key={title} data-scroll-region={`case-section-${index}`}>
+                <span>{String(index + 1).padStart(2, "0")} / {title}</span>
+                {isYevai
+                  ? <YevaiCaseSection index={index} locale={locale} />
+                  : isSolarFamily
+                    ? <SolarFamilyCaseSection index={index} locale={locale} />
+                    : isSolarCity
+                      ? <SolarCityCaseSection index={index} locale={locale} />
+                      : isBlueprint
+                        ? <BlueprintCaseSection index={index} locale={locale} />
+                        : <div className="case-placeholder"><p className="case-text-lead">{t.pending}</p><small>{t.status}</small></div>}
+              </article>
+            ))}
+          </section>
+        )}
 
         {(liveHref || isBlueprint) && (
           <div className="case-live">
