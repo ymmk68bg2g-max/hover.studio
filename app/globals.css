@@ -1475,6 +1475,10 @@ button {
   margin-top: var(--about-content-offset);
 }
 
+.about-connection-figure {
+  margin: 0;
+}
+
 .about-connection-map {
   display: grid;
   place-items: center;
@@ -1560,6 +1564,17 @@ button {
   background:
     linear-gradient(currentColor, currentColor) 0 26% / 100% 1px no-repeat,
     linear-gradient(currentColor, currentColor) 27% 62% / 47% 1px no-repeat;
+}
+
+.about-connection-caption {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid #3a3a36;
+  border-top: 0;
+  color: #d7d7d0;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  text-wrap: pretty;
 }
 
 .about-process-link {
