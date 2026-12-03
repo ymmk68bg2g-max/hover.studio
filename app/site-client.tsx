@@ -62,6 +62,7 @@ const content = {
       body: "HOVER is an independent digital studio working directly with businesses from first idea to final launch.\n\nWe create landing pages and corporate websites — from structure and art direction to design, development and motion. We build each site to do more than look contemporary: it should clearly communicate the business, its product and the level of quality behind both.\n\nEvery project is approached individually, with real business needs in mind. This lets us move faster than a standard agency process without compromising quality.",
       note: "No unnecessary layers between the client and the person responsible for the work.",
       connectionLabel: "Direct collaboration between your business and HOVER",
+      connectionCaption: "You work directly with the HOVER team.",
       business: "Your business",
       processLink: "How we work",
     },
@@ -147,6 +148,7 @@ const content = {
       body: "HOVER — незалежна digital-студія, що напряму працює з бізнесом від першої ідеї до фінального запуску.\n\nСтворюємо лендінги та корпоративні веб-сайти — від структури й артдирекції до дизайну, розробки та motion. Працюємо так, щоб сайт не просто виглядав сучасно, а чітко представляв бізнес, його продукт і рівень.\n\nДля кожного проєкту підбираємо індивідуальний підхід, враховуємо реальні задачі бізнесу й можемо рухатися швидше за стандартний агентський процес без компромісів у якості.",
       note: "Без зайвих рівнів між клієнтом і людиною, яка відповідає за результат.",
       connectionLabel: "Пряма співпраця між вашим бізнесом і HOVER",
+      connectionCaption: "Ви працюєте напряму з командою HOVER.",
       business: "Ваш бізнес",
       processLink: "Як ми працюємо",
     },
@@ -425,18 +427,21 @@ export function HoverSite({ locale }: { locale: Locale }) {
               <p className="section-body about-note">{t.about.note}</p>
             </div>
             <div className="about-connection">
-              <div className="about-connection-map" role="img" aria-label={t.about.connectionLabel}>
-                <div className="about-connection-nodes">
-                  <div className="about-connection-node">
-                    <span className="about-connection-terminal"><span className="about-connection-window" /></span>
-                    <span>{t.about.business}</span>
-                  </div>
-                  <div className="about-connection-node">
-                    <span className="about-connection-terminal about-connection-terminal--hover">H</span>
-                    <span>HOVER</span>
+              <figure className="about-connection-figure">
+                <div className="about-connection-map" role="img" aria-label={t.about.connectionLabel}>
+                  <div className="about-connection-nodes">
+                    <div className="about-connection-node">
+                      <span className="about-connection-terminal"><span className="about-connection-window" /></span>
+                      <span>{t.about.business}</span>
+                    </div>
+                    <div className="about-connection-node">
+                      <span className="about-connection-terminal about-connection-terminal--hover">H</span>
+                      <span>HOVER</span>
+                    </div>
                   </div>
                 </div>
-              </div>
+                <figcaption className="about-connection-caption">{t.about.connectionCaption}</figcaption>
+              </figure>
               <a className="about-process-link" href="#process">
                 {t.about.processLink}<UiArrow direction="down" />
               </a>
