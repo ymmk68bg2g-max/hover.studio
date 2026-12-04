@@ -7,6 +7,7 @@ import { SITE_ORIGIN } from "./site-config";
 import { FloatingTelegram } from "./floating-telegram";
 import { META_PIXEL_BOOTSTRAP, META_PIXEL_NOSCRIPT } from "./meta-pixel-config";
 import { MetaPixelPageViews } from "./meta-pixel";
+import { IpadViewportDiagnostic } from "./ipad-viewport-diagnostic";
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
@@ -55,6 +56,7 @@ gtag('config', 'AW-18530491505');`,
         {children}
         <SitePageEnd fallbackLocale={fallbackLocale} />
         <FloatingTelegram fallbackLocale={fallbackLocale} />
+        <IpadViewportDiagnostic />
       </body>
     </html>
   );
