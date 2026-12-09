@@ -1,6 +1,7 @@
 import Image from "next/image";
 import type { ReactNode } from "react";
 import type { ProjectLocale } from "./projects";
+import { RolandComparison } from "./roland-comparison";
 
 export const rolandHeroAlt = {
   ua: "Головний екран сайту Roland із фрезером DGSHAPE DWX-52Di Plus",
@@ -87,9 +88,9 @@ const content = {
   },
 } as const;
 
-function RolandChapter({ index, label, children }: { index: number; label: string; children: ReactNode }) {
+function RolandChapter({ index, label, id, children }: { index: number; label: string; id?: string; children: ReactNode }) {
   return (
-    <article data-scroll-region={`case-section-${index}`}>
+    <article id={id} data-scroll-region={`case-section-${index}`}>
       <span>{String(index + 1).padStart(2, "0")} / {label}</span>
       <div className="case-content">{children}</div>
     </article>
@@ -119,14 +120,18 @@ export function RolandCaseDetails({ locale }: { locale: ProjectLocale }) {
         </ul>
       </RolandChapter>
 
-      <RolandChapter index={2} label={direction.label}>
+      <RolandChapter index={2} label={locale === "ua" ? "ПОРІВНЯННЯ МОДЕЛЕЙ" : "MODEL COMPARISON"} id="roland-comparison">
+        <RolandComparison locale={locale} />
+      </RolandChapter>
+
+      <RolandChapter index={3} label={direction.label}>
         <div className="roland-direction">
           <h2 className="roland-chapter-title">{direction.title}</h2>
           <p className="case-text-body roland-chapter-copy">{direction.body}</p>
         </div>
       </RolandChapter>
 
-      <RolandChapter index={3} label={devices.label}>
+      <RolandChapter index={4} label={devices.label}>
         <h2 className="roland-chapter-title">{devices.title}</h2>
         <p className="case-text-body roland-chapter-copy">{devices.body}</p>
         <div className="roland-device-screens">
@@ -141,7 +146,7 @@ export function RolandCaseDetails({ locale }: { locale: ProjectLocale }) {
         </div>
       </RolandChapter>
 
-      <RolandChapter index={4} label={result.label}>
+      <RolandChapter index={5} label={result.label}>
         <h2 className="roland-chapter-title">{result.title}</h2>
         <p className="case-text-body roland-chapter-copy">{result.body}</p>
       </RolandChapter>

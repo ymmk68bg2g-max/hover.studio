@@ -121,3 +121,259 @@
     border-top: 1px solid var(--line);
   }
 }
+
+#roland-comparison {
+  row-gap: 1.25rem;
+  scroll-margin-top: 6rem;
+}
+
+#roland-comparison > .case-content {
+  grid-column: 1 / -1;
+}
+
+.roland-comparison {
+  --comparison-ink: #091e3d;
+  --comparison-muted: #526676;
+  --comparison-line: #dce4e1;
+  --comparison-wash: #eff5f0;
+  container-type: inline-size;
+  color: var(--comparison-ink);
+}
+
+.roland-comparison-panel {
+  overflow: hidden;
+  border: 1px solid #cddbdc;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.roland-comparison-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.25rem;
+  padding: clamp(1.25rem, 3cqi, 2.75rem);
+  border-bottom: 1px solid var(--comparison-line);
+  background: var(--comparison-wash);
+}
+
+.roland-comparison-head p {
+  margin: 0 0 0.6rem;
+  color: #526d61;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.roland-comparison-head h2 {
+  margin: 0;
+  font-size: clamp(1.55rem, 4.4cqi, 3.5rem);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.roland-comparison-count {
+  flex: none;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid #bed1c4;
+  border-radius: 2rem;
+  color: var(--comparison-muted);
+  font-size: 0.875rem;
+}
+
+.roland-comparison-compact {
+  display: none;
+}
+
+.roland-comparison table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: left;
+  font-size: clamp(0.875rem, 1.25cqi, 1rem);
+  line-height: 1.55;
+}
+
+.roland-comparison th,
+.roland-comparison td {
+  padding: clamp(0.65rem, 1.55cqi, 1.25rem);
+  border-bottom: 1px solid var(--comparison-line);
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.roland-comparison th {
+  font-weight: 550;
+}
+
+.roland-comparison td {
+  color: var(--comparison-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.roland-comparison-wide tr > :first-child {
+  width: 19%;
+  background: #f6f8f6;
+}
+
+.roland-comparison thead th {
+  border-bottom-color: #b7c9c0;
+}
+
+.roland-comparison thead a {
+  display: flex;
+  min-height: 2rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  color: var(--comparison-ink);
+  text-decoration: none;
+}
+
+.roland-comparison thead a:hover {
+  text-decoration: underline;
+}
+
+.roland-comparison .ui-arrow {
+  flex: none;
+  font-size: 0.95rem;
+}
+
+.roland-comparison-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.65rem;
+}
+
+.roland-comparison-price strong {
+  color: var(--comparison-ink);
+  font-weight: 650;
+}
+
+.roland-comparison-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1.1rem;
+  padding: clamp(0.75rem, 2cqi, 1.5rem);
+  color: var(--comparison-muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+.roland-comparison-footer button {
+  display: inline-flex;
+  min-width: 0;
+  min-height: 44px;
+  max-width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.55rem 0.85rem;
+  border: 1px solid #bdcfc4;
+  border-radius: 5px;
+  background: #f3f7ef;
+  color: #233f2c;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.roland-comparison-footer button:hover {
+  background: #e7f0e3;
+}
+
+.roland-comparison :is(a, button, select):focus-visible {
+  outline: 2px solid #276742;
+  outline-offset: 2px;
+}
+
+@container (max-width: 55rem) {
+  .roland-comparison-wide,
+  .roland-comparison-count {
+    display: none;
+  }
+
+  .roland-comparison-compact {
+    display: block;
+  }
+
+  .roland-comparison-compact fieldset {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 1rem clamp(0.65rem, 2.8cqi, 1.25rem) 0.35rem;
+    border: 0;
+  }
+
+  .roland-comparison-compact legend {
+    float: left;
+    width: 100%;
+    margin-bottom: 0.65rem;
+    color: var(--comparison-ink);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .roland-comparison-selects {
+    clear: both;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+
+  .roland-comparison-selects label > span {
+    display: block;
+    margin-block-end: 0.25rem;
+    color: var(--comparison-muted);
+    font-size: 0.8125rem;
+  }
+
+  .roland-comparison-selects select {
+    width: 100%;
+    min-height: 44px;
+    padding-inline: 0.35rem;
+    border: 1px solid #afc5b7;
+    border-radius: 5px;
+    background: #f4f8f1;
+    color: var(--comparison-ink);
+    font-size: clamp(0.8125rem, 3cqi, 1rem);
+  }
+
+  .roland-comparison-compact :is(table, thead, tbody) {
+    display: block;
+  }
+
+  .roland-comparison-compact tbody[hidden] {
+    display: none;
+  }
+
+  .roland-comparison-compact tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .roland-comparison-compact :is(th, td) {
+    padding: 0.65rem clamp(0.65rem, 2.8cqi, 1.25rem);
+  }
+
+  .roland-comparison-compact tr > :last-child {
+    border-inline-start: 1px solid var(--comparison-line);
+  }
+
+  .roland-comparison-compact tbody th {
+    grid-column: 1 / -1;
+    background: #f3f7f3;
+    padding-block: 0.35rem;
+  }
+
+  .roland-comparison-compact thead a {
+    width: fit-content;
+    min-height: 2.25rem;
+    color: #355c48;
+  }
+}
