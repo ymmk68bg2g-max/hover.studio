@@ -3911,13 +3911,13 @@ body:has(.featured-lightbox) [data-slot="dialog-overlay"] {
 
 .case-live > a.send-button:focus-visible {
   background: var(--ink);
-  color: var(--paper);
+  color: var(--active);
 }
 
 @media (hover: hover) {
   .case-live > a.send-button:hover {
     background: var(--ink);
-    color: var(--paper);
+    color: var(--active);
   }
 }
 
