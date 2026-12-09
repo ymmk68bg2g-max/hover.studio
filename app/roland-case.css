@@ -5,7 +5,6 @@
   background: #091e3d;
 }
 
-.project-media.tone-roland.has-real-preview img,
 .case-cover.case-tone-roland img {
   object-fit: contain;
 }
@@ -94,26 +93,22 @@
   color: inherit;
 }
 
-.roland-mobile {
+.roland-device-screens {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
+  grid-template-columns: minmax(0, 0.51fr) minmax(0, 1fr);
   align-items: start;
-  gap: clamp(1.75rem, 4vw, 4rem);
+  gap: clamp(1.25rem, 3vw, 2.5rem);
+  margin-top: clamp(1.75rem, 4vw, 4rem);
 }
 
-.roland-mobile-screen {
-  justify-self: center;
-  width: 100%;
-  max-width: 21rem;
-}
-
-@media (max-width: 960px) {
-  .roland-mobile {
+@media (max-width: 600px) {
+  .roland-device-screens {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .roland-mobile-screen {
-    justify-self: start;
+  .roland-phone-screen {
+    justify-self: center;
+    width: min(100%, 17rem);
   }
 }
 

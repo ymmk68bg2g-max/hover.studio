@@ -35,12 +35,14 @@ const content = {
       title: "Обладнання у фокусі.",
       body: "Темно-синє тло підкреслює корпус фрезера та підсвічену робочу камеру. Лаймовий колір виділяє основні дії й активну модель. На головному екрані відвідувач може гортати чотири моделі, вибрати потрібну за номером або зупинити автоматичне перемикання.",
     },
-    mobile: {
-      label: "МОБІЛЬНА ВЕРСІЯ",
-      title: "Огляд моделі на телефоні.",
-      body: "На вузькому екрані назва моделі, ключові характеристики та кнопка запиту розміщені в одній колонці. Галерея, матеріали й технічні дані доступні нижче на тій самій сторінці.",
-      alt: "Мобільна сторінка DWX-52Di Plus з описом, кнопкою запиту та фото фрезера",
-      caption: "Сторінка DWX-52Di Plus на мобільному",
+    devices: {
+      label: "ТЕЛЕФОН І ПЛАНШЕТ",
+      title: "Каталог і консультація на різних екранах.",
+      body: "На телефоні вступ, кнопки переходу до каталогу й консультації та карусель фрезерів ідуть в одній колонці. На планшеті контакти й форма заявки розміщені поруч, тож можна вибрати модель і залишити номер для консультації або одразу зателефонувати.",
+      phoneAlt: "Головна сторінка Roland на телефоні з кнопками каталогу й консультації та фрезером DWX-52Di Plus",
+      phoneCaption: "Телефон / головна сторінка й карусель",
+      tabletAlt: "Секція консультації Roland на планшеті з контактами ліворуч і формою заявки праворуч",
+      tabletCaption: "Планшет / контакти й форма заявки",
     },
     result: {
       label: "РЕЗУЛЬТАТ",
@@ -68,12 +70,14 @@ const content = {
       title: "The machine takes focus.",
       body: "The navy background sets off the machine housing and its illuminated chamber. Lime marks the primary actions and the active model. On the opening screen, visitors can browse four models, select one by number or pause the rotation.",
     },
-    mobile: {
-      label: "MOBILE EXPERIENCE",
-      title: "Explore a model on a phone.",
-      body: "On a narrow screen, the model name, key specifications and enquiry button sit in one column. The gallery, materials and technical details follow on the same page.",
-      alt: "DWX-52Di Plus mobile page with a description, enquiry button and machine image",
-      caption: "DWX-52Di Plus product page on mobile",
+    devices: {
+      label: "PHONE AND TABLET",
+      title: "A catalogue and enquiry flow for different screens.",
+      body: "On phones, the introduction, links to the catalogue and consultation, and the machine carousel follow in a single column. On tablets, the contact details sit alongside the enquiry form, so visitors can choose a model and request a callback or call directly.",
+      phoneAlt: "Roland homepage on a phone with catalogue and consultation links and the DWX-52Di Plus milling machine",
+      phoneCaption: "Phone / homepage and carousel",
+      tabletAlt: "Roland consultation section on a tablet with contact details on the left and an enquiry form on the right",
+      tabletCaption: "Tablet / contact details and enquiry form",
     },
     result: {
       label: "RESULT",
@@ -93,7 +97,7 @@ function RolandChapter({ index, label, children }: { index: number; label: strin
 }
 
 export function RolandCaseDetails({ locale }: { locale: ProjectLocale }) {
-  const { context, catalogue, direction, mobile, result } = content[locale];
+  const { context, catalogue, direction, devices, result } = content[locale];
   return (
     <section className="case-sections roland-case-details">
       <RolandChapter index={0} label={context.label}>
@@ -105,7 +109,7 @@ export function RolandCaseDetails({ locale }: { locale: ProjectLocale }) {
         <h2 className="roland-chapter-title">{catalogue.title}</h2>
         <p className="case-text-body roland-chapter-copy">{catalogue.body}</p>
         <figure className="roland-screen roland-catalogue">
-          <Image src="/case/roland/catalogue.jpg" alt={catalogue.alt} width={1320} height={830} sizes="(max-width: 760px) 92vw, 70vw" unoptimized />
+          <Image src="/case/roland/catalogue-cards.webp" alt={catalogue.alt} width={2041} height={1170} unoptimized />
           <figcaption>{catalogue.caption}</figcaption>
         </figure>
         <ul className="roland-model-list">
@@ -122,15 +126,17 @@ export function RolandCaseDetails({ locale }: { locale: ProjectLocale }) {
         </div>
       </RolandChapter>
 
-      <RolandChapter index={3} label={mobile.label}>
-        <div className="roland-mobile">
-          <div>
-            <h2 className="roland-chapter-title">{mobile.title}</h2>
-            <p className="case-text-body roland-chapter-copy">{mobile.body}</p>
-          </div>
-          <figure className="roland-screen roland-mobile-screen">
-            <Image src="/case/roland/product-mobile.jpg" alt={mobile.alt} width={375} height={1010} sizes="(max-width: 760px) 76vw, 340px" unoptimized />
-            <figcaption>{mobile.caption}</figcaption>
+      <RolandChapter index={3} label={devices.label}>
+        <h2 className="roland-chapter-title">{devices.title}</h2>
+        <p className="case-text-body roland-chapter-copy">{devices.body}</p>
+        <div className="roland-device-screens">
+          <figure className="roland-screen roland-phone-screen">
+            <Image src="/case/roland/home-phone-dwx52di.webp" alt={devices.phoneAlt} width={723} height={1387} unoptimized />
+            <figcaption>{devices.phoneCaption}</figcaption>
+          </figure>
+          <figure className="roland-screen">
+            <Image src="/case/roland/contact-tablet.webp" alt={devices.tabletAlt} width={1391} height={1358} unoptimized />
+            <figcaption>{devices.tabletCaption}</figcaption>
           </figure>
         </div>
       </RolandChapter>
