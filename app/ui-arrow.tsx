@@ -16,3 +16,14 @@ export function UiArrow({ direction = "up-right", className = "" }: { direction?
     </span>
   );
 }
+
+export function ActionButtonArrow() {
+  return (
+    <span className="ui-arrow" aria-hidden="true">
+      <svg viewBox="0 0 16 16" focusable="false">
+        <path d="M3.25 12.75 12.75 3.25" strokeLinecap="butt" />
+        <path d="M6 3.25h6.75V10" />
+      </svg>
+    </span>
+  );
+}

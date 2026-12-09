@@ -9,7 +9,7 @@ import { SolarCityCaseSection } from "./solarcity-case";
 import { CaseTaskMotion } from "./case-task-motion";
 import { BlueprintCaseSection } from "./blueprint-case";
 import { RolandCaseDetails, rolandHeroAlt } from "./roland-case";
-import { UiArrow } from "./ui-arrow";
+import { ActionButtonArrow, UiArrow } from "./ui-arrow";
 
 const labels = {
   en: {
@@ -227,17 +227,6 @@ function YevaiScreen({
     <figure className={`yevai-screen ${className}`.trim()}>
       <Image src={src} alt={alt} width={width} height={height} sizes="(max-width: 760px) 100vw, 72vw" unoptimized />
     </figure>
-  );
-}
-
-function LiveSiteArrow() {
-  return (
-    <span className="ui-arrow" aria-hidden="true">
-      <svg viewBox="0 0 16 16" focusable="false">
-        <path d="M3.25 12.75 12.75 3.25" strokeLinecap="butt" />
-        <path d="M6 3.25h6.75V10" />
-      </svg>
-    </span>
   );
 }
 
@@ -567,11 +556,11 @@ export function CaseStudy({ locale, slug }: { locale: ProjectLocale; slug: Proje
           <div className="case-live">
             {liveHref ? (
               <a className="send-button" href={liveHref} target="_blank" rel="noopener noreferrer" data-project-live>
-                <span>{t.live}</span><LiveSiteArrow />
+                <span>{t.live}</span><ActionButtonArrow />
               </a>
             ) : (
               <span className="send-button" role="link" aria-disabled="true" style={{ cursor: "default" }} data-project-live>
-                <span>{t.live}</span><LiveSiteArrow />
+                <span>{t.live}</span><ActionButtonArrow />
               </span>
             )}
           </div>

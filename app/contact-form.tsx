@@ -17,7 +17,7 @@ import {
   type ContactField,
 } from "./contact-schema";
 import { getServices, type ServiceLocale, type ServiceSlug } from "./services";
-import { UiArrow } from "./ui-arrow";
+import { ActionButtonArrow, UiArrow } from "./ui-arrow";
 
 type FormStatus = "idle" | "loading" | "success" | "validation" | "server" | "network" | "timeout" | "verification" | "rate-limit";
 
@@ -71,10 +71,6 @@ const copy = {
     privacyLink: "Політика конфіденційності",
   },
 } as const;
-
-function Arrow() {
-  return <UiArrow />;
-}
 
 export function ContactForm({ locale, initialService, preselectionKey }: { locale: ServiceLocale; initialService?: ServiceSlug; preselectionKey?: string }) {
   const t = copy[locale];
@@ -327,7 +323,7 @@ export function ContactForm({ locale, initialService, preselectionKey }: { local
         {statusMessage}
       </div>
       <button type="submit" className="send-button" disabled={status === "loading" || !turnstileConfigured} aria-disabled={status === "loading" || !turnstileConfigured}>
-        <span>{status === "loading" ? t.sending : t.send}</span><Arrow />
+        <span>{status === "loading" ? t.sending : t.send}</span><ActionButtonArrow />
       </button>
       <div className="form-data-notice">
         <p>{contactIntegrationStatus === "pending" ? t.pendingNotice : t.privacyNotice}</p>
