@@ -2193,7 +2193,7 @@ body:has(.featured-lightbox) [data-slot="dialog-overlay"] {
   color: var(--ink);
   cursor: pointer;
   text-align: left;
-  transition: padding 250ms ease, background 250ms ease;
+  transition: padding 250ms ease, background 250ms ease, color 250ms ease;
 }
 
 .service-row > span:first-child {
@@ -3907,6 +3907,18 @@ body:has(.featured-lightbox) [data-slot="dialog-overlay"] {
   grid-column: 2;
   width: min(100%, calc((100vw - 5rem - 7vw) / 2));
   margin-top: 0;
+}
+
+.case-live > a.send-button:focus-visible {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+@media (hover: hover) {
+  .case-live > a.send-button:hover {
+    background: var(--ink);
+    color: var(--paper);
+  }
 }
 
 .next-project {
