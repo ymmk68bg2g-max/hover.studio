@@ -2599,6 +2599,7 @@ body:has(.featured-lightbox) [data-slot="dialog-overlay"] {
 .footer-grid {
   display: grid;
   grid-template-columns: 2fr 1fr 1fr 1fr;
+  align-items: first baseline;
   gap: 2rem;
   padding: 2rem 0 5rem;
   border-top: 1px solid #363634;
@@ -2617,6 +2618,19 @@ body:has(.featured-lightbox) [data-slot="dialog-overlay"] {
 .footer-grid .footer-link,
 .footer-grid .footer-link-row {
   padding-block: 0.4rem;
+}
+
+.footer-grid .footer-link-row:first-child {
+  padding-block-start: 0;
+}
+
+.footer-grid .telegram-link--footer {
+  align-items: baseline;
+  line-height: inherit;
+}
+
+.footer-grid .telegram-link--footer .telegram-link__icon {
+  align-self: start;
 }
 
 .footer-bottom .footer-link {
