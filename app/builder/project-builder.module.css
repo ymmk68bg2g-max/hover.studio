@@ -1,5 +1,6 @@
 .shell {
   --gutter: 2.5rem;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
   --mono: "IBM Plex Mono", Consolas, monospace;
   --muted: #60605a;
   --ease: cubic-bezier(.22,1,.36,1);
@@ -9,11 +10,13 @@
   position: relative;
   min-height: 100vh;
   min-height: 100dvh;
-  padding: env(safe-area-inset-top) max(var(--gutter), env(safe-area-inset-right)) max(1.5rem, env(safe-area-inset-bottom)) max(var(--gutter), env(safe-area-inset-left));
+  padding: env(safe-area-inset-top) max(var(--gutter), env(safe-area-inset-right)) max(1.5rem, var(--safe-bottom)) max(var(--gutter), env(safe-area-inset-left));
   color: var(--ink);
   background: var(--paper);
   animation: surface 380ms var(--ease) both;
 }
+/* Prevent Chrome from jumping back to the previous list position on reopen. */
+:global(html):has(.shell[data-builder-step="5"]) { overflow-anchor: none; }
 .shell button:not(:disabled), .row { cursor: pointer; }
 .shell :is(button, a):focus-visible, .row:has(input:focus-visible) {
   outline: 2px solid var(--ink);
@@ -281,6 +284,7 @@
   to { opacity: 1; transform: translateY(0); }
 }
 @media (prefers-reduced-motion:no-preference) {
+  .edit:not([hidden]) { animation: surface 240ms var(--ease); }
   .workspace[data-back=true] { --offset: -.55rem; }
   .label, .title, .hint, .price, .note, .explanation { animation: rise 240ms var(--ease) backwards; }
   .row { animation: rise 210ms var(--ease) calc(24ms * var(--order)) backwards; }

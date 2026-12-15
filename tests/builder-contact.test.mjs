@@ -6,6 +6,7 @@ import {
   clearBuilderResult,
   discardBuilderDraft,
   hasBuilderDraft,
+  proposeBrief,
   saveBuilderDraft,
   stageBuilderResult,
   takeBuilderDraft,
@@ -88,21 +89,73 @@ test("manual fields survive closing, changing language and explicitly adding the
   assert.deepEqual(takeBuilderDraft("en", 4000), { ...manual, assistance: {} });
 });
 
-test("edited generated text is preserved for review rather than silently changed", () => {
+test("the previous service and edited text stay together while an update is pending", () => {
   stageBuilderResult(business);
   const original = takeBuilderDraft("ua", 4000);
   const message = original.message.replace("освіта", "інша");
   leaveForm({ ...original, message });
   stageBuilderResult(redesign);
   const updated = takeBuilderDraft("en", 4000);
-  assert.equal(updated.serviceId, "not-sure");
+  assert.equal(updated.serviceId, original.serviceId);
   assert.equal(updated.message, message);
-  assert.equal(updated.assistance.review, true);
+  assert.equal(updated.assistance.result, business);
+  assert.equal(updated.assistance.review.result, redesign);
+  assert.equal(updated.assistance.review.preview, "Сфера — інша.\n\nRedesign");
   leaveForm(updated);
+  const translated = takeBuilderDraft("ua", 4000);
+  assert.equal(translated.message, message);
+  assert.equal(translated.assistance.review.preview, "Сфера — інша.\n\nОновити сайт");
+  leaveForm(translated);
   clearBuilderResult();
   const cleared = takeBuilderDraft("en", 4000);
-  assert.equal(cleared.serviceId, "");
+  assert.equal(cleared.serviceId, original.serviceId);
   assert.equal(cleared.message, message);
+  assert.equal(cleared.assistance.review, undefined);
+  leaveForm(cleared);
+  stageBuilderResult(redesign);
+  assert.equal(takeBuilderDraft("ua", 4000).assistance.review.result, redesign);
+});
+
+test("a proposal retains visitor comments and removes matching old lines only once", () => {
+  const before = "A website\nMain goal\nLanding page.";
+  const after = "A website\nNew goal\nBusiness website.";
+  const text = "Intro\n\nA website\nMain (comment) goal\nLanding page. PS";
+  assert.equal(proposeBrief(text, before, after), "Intro\n\n(comment)\nPS\n\n" + after);
+  assert.equal(proposeBrief("Handwritten", before, after), "Handwritten\n\n" + after);
+  assert.equal(proposeBrief("Intro\n\n" + before + "\nEnd", before, after), "Intro\n\n" + after + "\nEnd");
+  for (const separator of ["", "\n", "\n\n"]) {
+    assert.equal(addBrief("Intro" + separator, after, 4000), "Intro\n\n" + after);
+  }
+});
+
+test("a revised preview survives navigation without modifying a manual service or the submitted field", () => {
+  const draft = {
+    manual: true, serviceId: "website-care", message: "Original message",
+    assistance: {
+      result: business, inserted: business.brief.en,
+      review: { result: redesign, preview: "Comment\n\nRedesign", edited: true },
+    },
+  };
+  leaveForm(draft);
+  const restored = takeBuilderDraft("ua", 4000);
+  assert.equal(restored.assistance.review.preview, "Comment\n\nОновити сайт");
+  leaveForm(restored);
+  stageBuilderResult(business);
+  const updated = takeBuilderDraft("en", 4000);
+  assert.equal(updated.assistance.review.preview, "Comment\n\n" + business.brief.en);
+  assert.equal(updated.message, draft.message);
+  assert.equal(updated.serviceId, draft.serviceId);
+  assert.equal(takeBuilderDraft("ua", 4000), undefined);
+});
+
+test("an expanded brief that exceeds the field limit needs review, never truncation", () => {
+  const message = "A".repeat(3990) + redesign.brief.en;
+  leaveForm({ message, assistance: { result: redesign, inserted: redesign.brief.en }, serviceId: redesign.serviceId });
+  stageBuilderResult(business);
+  const update = takeBuilderDraft("en", 4000);
+  assert.equal(update.message, message);
+  assert.equal(update.serviceId, redesign.serviceId);
+  assert.ok(update.assistance.review.preview.length > 4000);
 });
 
 test("a long manual message is never truncated and a discarded draft cannot be reused", () => {

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { clearBuilderSession, saveBuilderSession, setReturnFocus } from "../builder-entry";
 import { clearBuilderResult, stageBuilderResult } from "../builder-contact";
 import { prepareBuilderReturn } from "../scroll-restoration";
@@ -13,6 +13,7 @@ import { getBrief, getQuestions, getRedesignHint, getResult } from "./copy";
 import { isComplete, updateAnswer, type Locale } from "./model";
 import { initial, readJourney, type Journey } from "./session";
 import { Structure } from "./structure";
+import { useEditVisibility } from "./use-edit-visibility";
 import s from "./project-builder.module.css";
 
 const ui = {
@@ -55,10 +56,11 @@ export function ProjectBuilder({ locale }: { locale: Locale }) {
   const [{ step, answers, origin }, setJourney] = useState(initial);
   const [reverse, setReverse] = useState(false);
   const [editing, setEditing] = useState(false);
+  const editList = useEditVisibility(editing);
   const started = useRef(false);
   const leaving = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
-  const lastMove = useRef(-Infinity);
+  const lastPress = useRef<{ x: number; y: number; time: number } | null>(null);
   const t = ui[locale];
   const other = locale === "ua" ? "en" : "ua";
   const questions = getQuestions(locale);
@@ -72,11 +74,17 @@ export function ProjectBuilder({ locale }: { locale: Locale }) {
     if (!node || started.current) return;
     started.current = true;
     const saved = readJourney();
-    remember(saved);
-    setJourney(saved);
+    // A native radio can already be checked while the client bundle is loading.
+    const checked = node.querySelector<HTMLInputElement>('input[name="task"]:checked');
+    const current = checked && saved.step === 1
+      ? { ...saved, answers: updateAnswer(saved.answers, "task", checked.value) }
+      : saved;
+    remember(current);
+    setJourney(current);
   }, []);
 
   useLayoutEffect(() => {
+    leaving.current = false;
     window.scrollTo({ top: 0, behavior: "instant" });
     heading.current?.focus({ preventScroll: true });
   }, [step, locale]);
@@ -105,9 +113,29 @@ export function ProjectBuilder({ locale }: { locale: Locale }) {
     setJourney(journey);
   }
 
+  // A second tap can land on a different control after a step switch.
+  // Filter the repeated gesture, not the first action on the next screen.
+  function guardPress(event: MouseEvent<HTMLDivElement>) {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.button !== 0) return;
+    const target = event.target instanceof Element && event.target.closest("button, a, input, label");
+    if (!target) return;
+    const last = lastPress.current;
+    const { clientX: x, clientY: y, timeStamp: time } = event;
+    // Fall back to the position and time when the new target resets the count.
+    const repeated = event.detail > 0 && last && (event.detail === 2 || time - last.time < 200)
+      && Math.abs(x - last.x) <= 8 && Math.abs(y - last.y) <= 8;
+    // Switching locale can remount the whole builder between the two clicks.
+    const repeatLanguage = event.detail === 2 && target.matches("a[hreflang]");
+    if (leaving.current || repeated || repeatLanguage) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    lastPress.current = event.detail > 0 && target.matches("button, a") ? { x, y, time } : null;
+  }
+
   function move(to: number, reset = false) {
-    if (leaving.current || performance.now() - lastMove.current < 200) return;
-    lastMove.current = performance.now();
+    if (leaving.current) return;
     if (reset) clearBuilderResult();
     setEditing(false);
     setReverse(to < step);
@@ -128,7 +156,7 @@ export function ProjectBuilder({ locale }: { locale: Locale }) {
   }
 
   return (
-    <div className={s.shell} ref={hydrate} data-builder-step={step}>
+    <div className={s.shell} ref={hydrate} data-builder-step={step} onClickCapture={guardPress}>
       <header className={s.header}>
         <div className={s.brand}>
           <Wordmark href={`/${locale}`} onClick={event => {
@@ -141,6 +169,7 @@ export function ProjectBuilder({ locale }: { locale: Locale }) {
         <Progress locale={locale} step={step} />
         <div className={s.controls}>
           <Link href={`/${other}/project-builder`} replace prefetch={false} scroll={false} className={s.language}
+            onNavigate={() => { leaving.current = true; }}
             aria-label={t.change} hrefLang={other === "ua" ? "uk" : "en"}>
             <span aria-current={locale === "ua"}>UA</span> / <span aria-current={locale === "en"}>EN</span>
           </Link>
@@ -210,7 +239,7 @@ export function ProjectBuilder({ locale }: { locale: Locale }) {
                 </button>
                 <button type="button" onClick={() => move(1, true)}>{t.restart}</button>
               </div>
-              <div id="edit-answers" hidden={!editing} className={s.edit}>
+              <div id="edit-answers" ref={editList} hidden={!editing} className={s.edit}>
                 {questions.map((item, index) => (
                   <button type="button" key={item.field} onClick={() => move(index + 1)}>
                     <span>{padded(index + 1)} / {item.label}</span><UiArrow />

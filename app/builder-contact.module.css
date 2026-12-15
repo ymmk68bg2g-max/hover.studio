@@ -96,23 +96,80 @@
   width: 100%;
 }
 
+.options .review {
+  min-width: 0;
+  scroll-margin-top: calc(var(--anchor-offset) + 1.5rem);
+  overflow-wrap: anywhere;
+}
+
+.review summary {
+  border-bottom: 1px solid #41413f;
+}
+
+.review > span {
+  display: block;
+  margin: .6rem 0;
+  font: 400 .72rem/1.45 "IBM Plex Mono", monospace;
+  text-transform: uppercase;
+}
+
+.options .review textarea {
+  display: block;
+  padding: .2rem 0 .7rem;
+  border-bottom: 1px solid #41413f;
+  field-sizing: content;
+  max-height: min(18rem, 40svh);
+}
+
+.review textarea:focus {
+  border-color: var(--active);
+}
+
+.decisions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+  padding-top: .4rem;
+}
+
+.decisions button {
+  display: inline-flex;
+  gap: .35rem;
+  align-items: center;
+}
+
+.decisions button:last-child,
+.decisions button:disabled {
+  color: #bdbdb5;
+}
+
+.decisions button:disabled { cursor: default; }
+
+.review :is(button, summary):focus-visible {
+  outline: 1px solid var(--active);
+  outline-offset: 2px;
+}
+
 @media (hover: hover) {
   .project .link:hover,
-  .options button:hover,
+  .options button:enabled:hover,
   .options summary:hover {
     color: var(--active);
   }
 
-  .link:hover > :global(.ui-arrow) { transform: translate(2px, -2px); }
+  .link:hover > :global(.ui-arrow),
+  .decisions button:enabled:hover > :global(.ui-arrow) { transform: translate(2px, -2px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .project .link,
   .link > :global(.ui-arrow),
+  .decisions button > :global(.ui-arrow),
   .options button,
   .options summary {
     transition: none;
   }
 
-  .link:hover > :global(.ui-arrow) { transform: none; }
+  .link:hover > :global(.ui-arrow),
+  .decisions button:enabled:hover > :global(.ui-arrow) { transform: none; }
 }

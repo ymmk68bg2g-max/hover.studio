@@ -23,6 +23,7 @@ import {
   addBrief,
   bindBuilderForm,
   discardBuilderDraft,
+  proposeBrief,
   takeBuilderDraft,
   withoutBrief,
   type Assistance,
@@ -42,6 +43,14 @@ const copy = {
     use: "Use",
     add: "Add my answers",
     review: "Review updated answers",
+    reviewIntro: "You edited your message after the previous selection. We’ve prepared updated answers for you to review.",
+    preview: "Proposed message (editable)",
+    apply: "Apply updated answers",
+    keep: "Keep my message",
+    resolve: "Apply the updated answers or keep your message before sending.",
+    checkPreview: "The original message has changed. Check your edited version before applying it.",
+    shorten: "Shorten the proposed message to 4,000 characters.",
+    emptyPreview: "Enter a message or keep your original one.",
     tooLong: "There isn’t enough space for the full brief. Shorten your message or copy the parts you need.",
     linkHint: "You can include a link to your existing website.",
     budgets: ["$850–$1,350", "$1,350–$1,950", "$1,950–$3,650", "$3,650+", "Not sure yet"],
@@ -74,6 +83,14 @@ const copy = {
     use: "Обрати",
     add: "Додати відповіді",
     review: "Переглянути оновлені відповіді",
+    reviewIntro: "Ви змінили повідомлення після попереднього підбору. Ми підготували оновлені відповіді. Перегляньте їх перед застосуванням.",
+    preview: "Майбутнє повідомлення (можна редагувати)",
+    apply: "Застосувати оновлені відповіді",
+    keep: "Залишити моє повідомлення",
+    resolve: "Перед надсиланням застосуйте оновлені відповіді або залиште своє повідомлення.",
+    checkPreview: "Початкове повідомлення змінилося. Перевірте відредагований варіант перед застосуванням.",
+    shorten: "Скоротіть майбутнє повідомлення до 4 000 символів.",
+    emptyPreview: "Введіть повідомлення або залиште попереднє.",
     tooLong: "Бриф не вміщується. Скоротіть повідомлення або скопіюйте потрібні фрагменти.",
     linkHint: "Можете додати посилання на ваш сайт.",
     budgets: ["35–55 ТИС. ГРН", "55–80 ТИС. ГРН", "80–150 ТИС. ГРН", "150 ТИС.+ ГРН", "Ще не визначився"],
@@ -108,6 +125,8 @@ export function ContactForm({ locale, initialService, preselectionKey, showBuild
   const [selection, setSelection] = useState({ requested: initialService, context: preselectionKey, value: initialService ?? "", manual: false });
   const [assistance, setAssistance] = useState<Assistance>();
   const textarea = useRef<HTMLTextAreaElement>(null);
+  const reviewPanel = useRef<HTMLDetailsElement>(null);
+  const [reviewHint, setReviewHint] = useState<"resolve" | "checkPreview" | null>(null);
   const firstMount = useRef(true);
   const bindForm = useCallback((form: HTMLFormElement | null) => {
     if (!form || !textarea.current) return;
@@ -145,6 +164,9 @@ export function ContactForm({ locale, initialService, preselectionKey, showBuild
   }
   const serviceId = selection.value;
   const result = assistance?.result;
+  const review = assistance?.review;
+  const previewError = review && (!review.preview.trim() ? t.emptyPreview
+    : review.preview.length > 4000 ? t.shorten : undefined);
   const conflictingType = result && serviceId !== result.serviceId;
   const suggestedLabel = services.find(service => service.id === result?.serviceId)?.formLabel ?? t.notSureService;
   const resetBuilder = () => {
@@ -169,6 +191,21 @@ export function ContactForm({ locale, initialService, preselectionKey, showBuild
     field.focus();
   };
   const [errors, setErrors] = useState<Partial<Record<ContactField, string>>>({});
+  const resolveReview = (apply: boolean) => {
+    const field = textarea.current;
+    if (!field || !review || (apply && previewError)) return;
+    if (apply) {
+      field.value = review.preview;
+      const { result } = review;
+      if (!selection.manual) setSelection({ ...selection, value: result.serviceId });
+      setAssistance({ result, inserted: result.brief[locale] });
+      setErrors(current => ({ ...current, message: undefined }));
+    } else {
+      setAssistance({ ...assistance, review: undefined, kept: true });
+    }
+    setReviewHint(null);
+    field.focus();
+  };
   const statusRef = useRef<HTMLDivElement>(null);
   const submissionState = useRef<"idle" | "pending" | "succeeded">("idle");
   const submissionIdentity = useRef<{ payload: string; id: string } | null>(null);
@@ -255,6 +292,16 @@ export function ContactForm({ locale, initialService, preselectionKey, showBuild
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (submissionState.current !== "idle") return;
+    if (review) {
+      const panel = reviewPanel.current;
+      if (panel) {
+        panel.open = true;
+        panel.querySelector("summary")?.focus({ preventScroll: true });
+        panel.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+      }
+      setReviewHint("resolve");
+      return;
+    }
 
     const form = event.currentTarget;
     const values = new FormData(form);
@@ -405,7 +452,29 @@ export function ContactForm({ locale, initialService, preselectionKey, showBuild
         </NativeSelect>
         {fieldError("budgetId") && <small id={`contact-${locale}-budgetId-error`}>{fieldError("budgetId")}</small>}
       </label>
-      {result && (conflictingType || !assistance.inserted || assistance.review || assistance.tooLong || result.redesign) && (
+      {review && (
+        <div className={styles.options}>
+          <details open className={styles.review} ref={reviewPanel}>
+            <summary>{t.review}</summary>
+            {reviewHint && <p role="alert">{t[reviewHint]}</p>}
+            <p>{t.reviewIntro} {review.result.brief[locale].split("\n").at(-1)}</p>
+            <span id="brief-preview-label">{t.preview}</span>
+            <textarea aria-labelledby="brief-preview-label" rows={5} value={review.preview}
+              aria-describedby={previewError ? "brief-preview-error" : undefined}
+              onChange={event => setAssistance({ ...assistance,
+                review: { ...review, preview: event.target.value, edited: true },
+              })} />
+            {previewError && <p id="brief-preview-error" role="status">{previewError}</p>}
+            <div className={styles.decisions}>
+              <button type="button" disabled={!!previewError} onClick={() => resolveReview(true)}>
+                {t.apply} <UiArrow />
+              </button>
+              <button type="button" onClick={() => resolveReview(false)}>{t.keep}</button>
+            </div>
+          </details>
+        </div>
+      )}
+      {!review && result && (conflictingType || !assistance.inserted || assistance.tooLong || result.redesign) && (
         <div className={styles.options}>
           {conflictingType && <button type="button" onClick={() => setSelection({ ...selection, value: result.serviceId, manual: false })}>
             {t.use} {locale === "ua" ? `«${suggestedLabel}»` : `“${suggestedLabel}”`} <UiArrow direction="up" />
@@ -415,7 +484,7 @@ export function ContactForm({ locale, initialService, preselectionKey, showBuild
           </button>}
           {result.redesign && <p>{t.linkHint}</p>}
           {assistance.tooLong && <p role="status">{t.tooLong}</p>}
-          {(assistance.review || assistance.tooLong) && <details>
+          {assistance.tooLong && <details>
             <summary>{t.review}</summary>
             <p>{result.brief[locale]}</p>
           </details>}
@@ -423,13 +492,19 @@ export function ContactForm({ locale, initialService, preselectionKey, showBuild
       )}
       <label className="full">
         <span><span id={`contact-${locale}-message-label`}>{t.fields.message} <i aria-hidden="true">*</i></span>
-          {assistance?.inserted && !assistance.review && !assistance.tooLong && (
+          {assistance?.inserted && !assistance.review && !assistance.kept && !assistance.tooLong && (
             <span className={styles.added} role="status">{t.added}</span>
           )}
         </span>
         <textarea ref={textarea} aria-labelledby={`contact-${locale}-message-label`} name="message" rows={3} maxLength={4000}
           onChange={event => {
-            if (result && !event.currentTarget.value) setAssistance({ result });
+            const message = event.currentTarget.value;
+            if (review) {
+              if (review.edited) setReviewHint("checkPreview");
+              else if (assistance.inserted) setAssistance({ ...assistance, review: {
+                ...review, preview: proposeBrief(message, assistance.inserted, review.result.brief[locale]),
+              } });
+            } else if (result && !message) setAssistance({ result });
           }}
           required {...fieldProps("message")} />
         {fieldError("message") && <small id={`contact-${locale}-message-error`}>{fieldError("message")}</small>}
