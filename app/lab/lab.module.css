@@ -97,6 +97,11 @@
   letter-spacing: .018em;
   color: var(--soft);
 }
+.touchHint { display: none; }
+@media (pointer: coarse) {
+  .dragHint { display: none; }
+  .touchHint { display: inline; }
+}
 .pause, .pager button {
   display: grid;
   place-items: center;
@@ -218,6 +223,7 @@
 .miniLogo { display: flex; border-right: 1px solid var(--edge); padding: 5px 1.2rem 5px 0; }
 .miniLogo .plus { width: .65em; height: .65em; margin-left: .1em; }
 .head h2 { font-size: clamp(1.3rem, 2.16vw, 3rem); letter-spacing: -.028em; line-height: 1.08; font-weight: 500; }
+.head h2:focus { outline: none; }
 .pager { margin-left: auto; gap: .55rem; }
 .pager .close { margin-left: 1.25rem; border-color: var(--active); background: var(--active); color: var(--ink); }
 .close svg { width: 21px; }
@@ -417,11 +423,11 @@
   }
   .intro h1 > span { margin-top: 0; gap: .055em; }
   .intro p { font-size: clamp(1.1rem, 4.5vw, 1.4rem); max-width: 20em; margin-top: 1.1rem; line-height: 1.25; }
-  .sculpture { position: relative; height: clamp(295px, 85vw, 480px); inset: auto; margin: 8px 0 5px; }
-  .knot { bottom: 44px; }
+  .sculpture { --knot-bottom: 44px; position: relative; height: clamp(295px, 85vw, 480px); inset: auto; margin: 8px 0 5px; }
+  .knot { bottom: var(--knot-bottom); }
   .gesture { left: 0; bottom: .3rem; justify-content: space-between; }
   .mark:nth-of-type(-n+2) { top: 12px; }
-  .mark:nth-of-type(3) { display: none; }
+  .mark:nth-of-type(3) { bottom: calc(var(--knot-bottom) + 12px); }
   .bar { min-height: 67px; }
   .bar h2 { gap: 8px; }
   .views { gap: 2px; }

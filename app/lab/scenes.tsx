@@ -16,7 +16,7 @@ export type SceneProps = {
 const clamp = (n: number, max = 1) => Math.max(0, Math.min(n, max));
 const labels = {
   ua: {
-    knot: "Вузол із помаранчевих кілець. Обертайте перетягуванням або стрілками.",
+    knot: "Вузол із помаранчевих кілець. Торкніться, потягніть або скористайтеся стрілками, щоб обертати.",
     type: "Літери змінюють пропорції за рухом вказівника або натисканням стрілок.",
     grid: "Помаранчева точка викривляє сітку. Рухайте її вказівником або стрілками.",
     static: "Статичне зображення. Інтерактивний режим недоступний.",
@@ -24,7 +24,7 @@ const labels = {
     model: "Модель", drawing: "Креслення",
   },
   en: {
-    knot: "A knot of orange rings. Drag or use the arrow keys to rotate.",
+    knot: "A knot of orange rings. Tap, drag or use the arrow keys to rotate.",
     type: "Letters change shape in response to your pointer or the arrow keys.",
     grid: "An orange point bends the grid. Move it with the pointer or the arrow keys.",
     static: "Static preview. Interactive mode is unavailable.",
@@ -36,14 +36,15 @@ const labels = {
 function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps & { kind: "knot" | "type" | "grid" }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [failed, setFailed] = useState(false);
+  const [interrupted, setInterrupted] = useState(false);
   const settings = useRef({ value, paused, suspended });
   const invalidate = useRef<() => void>(null);
 
   // Input changes and pauses should never reset the camera or the current point.
   useEffect(() => {
-    settings.current = { value, paused, suspended };
+    settings.current = { value, paused, suspended: suspended || interrupted };
     invalidate.current?.();
-  }, [value, paused, suspended]);
+  }, [value, paused, suspended, interrupted]);
 
   useEffect(() => {
     const canvas = ref.current;
@@ -53,7 +54,11 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
     const knot = kind === "knot";
     const origin = knot ? 0 : kind === "type" ? .32 : .59;
     let x = origin, y = knot ? 0 : .5, targetX = x, targetY = y;
-    let drag: { id: number; left: number; top: number } | undefined;
+    let drag: {
+      id: number; left: number; top: number; started: number;
+      gesture: "tap" | "drag" | "scroll";
+    } | undefined;
+    let turn: { from: number; elapsed: number } | undefined;
     let manual = false, idle = 0;
     const interact = () => {
       if (preview || knot) return;
@@ -103,7 +108,12 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
         }
       }
       const blend = paused ? 1 : 1 - Math.exp(-dt * (drag ? 23 : 13));
-      x += (targetX - x) * blend;
+      if (turn) {
+        turn.elapsed += dt;
+        const t = paused ? 1 : clamp(turn.elapsed / .52);
+        x = turn.from + (targetX - turn.from) * t * t * (3 - 2 * t);
+        if (t === 1) turn = undefined;
+      } else x += (targetX - x) * blend;
       y += (targetY - y) * blend;
       try {
         syncPixels();
@@ -111,7 +121,7 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
         else if (kind === "grid") field(ctx!, w, h, x, y, Number(value ?? 72));
         else letters(ctx!, w, h, x, y, String(value ?? "TYPE"));
       } catch { fail(); return; }
-      if (animate || Math.abs(x - targetX) + Math.abs(y - targetY) > .0002) {
+      if (animate || turn || Math.abs(x - targetX) + Math.abs(y - targetY) > .0002) {
         last = now;
         schedule();
       } else last = 0;
@@ -125,11 +135,28 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
       if (w && h && preview && !visible && !settings.current.suspended) draw(performance.now());
       schedule();
     };
+    // Keep the canvas and its angles alive while the browser restores its drawing buffer.
+    const lost = () => {
+      drag = undefined;
+      setInterrupted(true);
+    };
+    const restored = () => {
+      setInterrupted(false);
+      resize();
+    };
+    const tapSlop = 8;
     const move = (e: globalThis.PointerEvent) => {
       if (!e.isPrimary || (preview && e.pointerType === "touch")) return;
       if (drag && drag.id === e.pointerId && knot) {
-        targetX += (e.clientX - drag.left) * 5 / w;
-        targetY += (drag.top - e.clientY) * 4 / h;
+        const dx = e.clientX - drag.left, dy = e.clientY - drag.top;
+        if (drag.gesture === "tap") {
+          if (Math.hypot(dx, dy) < tapSlop) return;
+          // Leave vertical gestures to the page, including the frames before pointercancel.
+          drag.gesture = Math.abs(dy) > Math.abs(dx) ? "scroll" : "drag";
+        }
+        if (drag.gesture === "scroll") return;
+        targetX += dx * (e.pointerType === "touch" ? 2 * Math.PI : 5) / w;
+        targetY -= dy * 4 / h;
         drag.left = e.clientX;
         drag.top = e.clientY;
       } else if (!knot && (drag || e.pointerType !== "touch")) {
@@ -141,12 +168,32 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
       schedule();
     };
     const down = (e: globalThis.PointerEvent) => {
-      if (preview || !e.isPrimary || e.button !== 0) return;
+      if (preview || e.button !== 0) return;
+      if (!e.isPrimary) {
+        if (knot && drag) drag.gesture = "scroll";
+        return;
+      }
       canvas.setPointerCapture(e.pointerId);
-      drag = { id: e.pointerId, left: e.clientX, top: e.clientY };
+      if (turn) {
+        turn = undefined;
+        targetX = x;
+      }
+      drag = {
+        id: e.pointerId, left: e.clientX, top: e.clientY, started: e.timeStamp,
+        gesture: knot && e.pointerType === "touch" ? "tap" : "drag",
+      };
       move(e);
     };
-    const release = () => { drag = undefined; schedule(); };
+    const release = (e: globalThis.PointerEvent) => {
+      if (!drag || drag.id !== e.pointerId) return;
+      if (e.type === "pointerup" && drag.gesture === "tap" && e.timeStamp - drag.started < 450
+        && Math.hypot(e.clientX - drag.left, e.clientY - drag.top) < tapSlop) {
+        targetX = x + Math.PI / 2;
+        turn = { from: x, elapsed: 0 };
+      }
+      drag = undefined;
+      schedule();
+    };
     const leave = () => {
       if (!preview) return;
       targetX = origin;
@@ -184,9 +231,12 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
     invalidate.current = schedule;
     document.addEventListener("visibilitychange", schedule);
     window.addEventListener("resize", resize);
-    canvas.addEventListener("contextlost", fail);
+    canvas.addEventListener("contextlost", lost);
+    canvas.addEventListener("contextrestored", restored);
     canvas.addEventListener("pointerdown", down);
     canvas.addEventListener("pointermove", move);
+    canvas.addEventListener("pointerup", release);
+    canvas.addEventListener("pointercancel", release);
     canvas.addEventListener("lostpointercapture", release);
     canvas.addEventListener("pointerleave", leave);
     canvas.addEventListener("keydown", key);
@@ -204,9 +254,12 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
       density.removeEventListener("change", changeDensity);
       document.removeEventListener("visibilitychange", schedule);
       window.removeEventListener("resize", resize);
-      canvas.removeEventListener("contextlost", fail);
+      canvas.removeEventListener("contextlost", lost);
+      canvas.removeEventListener("contextrestored", restored);
       canvas.removeEventListener("pointerdown", down);
       canvas.removeEventListener("pointermove", move);
+      canvas.removeEventListener("pointerup", release);
+      canvas.removeEventListener("pointercancel", release);
       canvas.removeEventListener("lostpointercapture", release);
       canvas.removeEventListener("pointerleave", leave);
       canvas.removeEventListener("keydown", key);
@@ -214,11 +267,14 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
   }, [kind, preview, failed]);
 
   const t = labels[locale];
-  if (failed) return <span className={s.fallback} style={{ backgroundImage: `url(/lab/${kind}.svg)` }}>
-    {!preview && <span>{t.static}</span>}
-  </span>;
-  return <canvas className={s.canvas} ref={ref} role="img" data-scene={kind}
-    aria-label={preview ? undefined : t[kind]} tabIndex={preview ? undefined : 0} />;
+  return <>
+    {!failed && <canvas className={s.canvas} ref={ref} role="img" data-scene={kind}
+      style={interrupted ? { visibility: "hidden" } : undefined}
+      aria-label={preview ? undefined : t[kind]} tabIndex={preview ? undefined : 0} />}
+    {(failed || interrupted) && <span className={s.fallback} style={{ backgroundImage: `url(/lab/${kind}.svg)` }}>
+      {!preview && <span>{t.static}</span>}
+    </span>}
+  </>;
 }
 
 export const Knot = (props: SceneProps) => <Surface {...props} kind="knot" />;

@@ -51,7 +51,8 @@ export const ids = Object.keys(names) as ExperimentId[];
 export const copy = {
   ua: {
     lead: "Експерименти з типографікою, рухом і взаємодією у вебдизайні.",
-    drag: "Потягніть, щоб обертати", pause: "Призупинити рух", resume: "Увімкнути рух",
+    drag: "Потягніть, щоб обертати", touch: "Торкніться або потягніть",
+    pause: "Призупинити рух", resume: "Увімкнути рух",
     title: "Експерименти", grid: "Сітка", list: "Список", open: "Відкрити",
     prev: "Попередній експеримент", next: "Наступний експеримент", close: "Закрити",
     contact: "Хочу таку взаємодію",
@@ -60,7 +61,8 @@ export const copy = {
   },
   en: {
     lead: "Experiments in typography, motion and interaction on the web.",
-    drag: "Drag to rotate", pause: "Pause motion", resume: "Play motion",
+    drag: "Drag to rotate", touch: "Tap or drag to rotate",
+    pause: "Pause motion", resume: "Play motion",
     title: "Experiments", grid: "Grid", list: "List", open: "Open",
     prev: "Previous experiment", next: "Next experiment", close: "Close",
     contact: "I’d like this effect",

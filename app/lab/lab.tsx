@@ -65,6 +65,7 @@ function Demo({ id, locale, paused, toggle }: {
   id: ExperimentId; locale: SiteLocale; paused: boolean; toggle: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
   const [values, setValues] = useState<Partial<Record<ExperimentId, string | number>>>({});
   const t = copy[locale];
   const { hint, control, description, Scene, animated } = registry[id];
@@ -78,6 +79,8 @@ function Demo({ id, locale, paused, toggle }: {
   useLayoutEffect(() => {
     const node = dialog.current!;
     node.showModal();
+    // Start at the experiment name. Tab then reaches the first navigation button.
+    title.current?.focus({ preventScroll: true });
     return () => node.close();
   }, []);
   useLayoutEffect(() => {
@@ -90,11 +93,11 @@ function Demo({ id, locale, paused, toggle }: {
       <div className={s.explore}>
         <div className={s.head}>
           <span className={s.miniLogo} aria-hidden="true">LAB<Plus /></span>
-          <h2 id="lab-name" aria-live="polite">{names[id]}</h2>
+          <h2 ref={title} id="lab-name" tabIndex={-1} aria-live="polite">{names[id]}</h2>
           <div className={s.pager}>
             <button type="button" aria-label={t.prev} onClick={() => step(-1)}><UiArrow direction="left" /></button>
             <button type="button" aria-label={t.next} onClick={() => step(1)}><UiArrow direction="right" /></button>
-            <button type="button" aria-label={t.close} className={s.close} onClick={close} autoFocus>
+            <button type="button" aria-label={t.close} className={s.close} onClick={close}>
               <svg viewBox="0 0 20 20" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M3 3l14 14M17 3 3 17" /></svg>
             </button>
           </div>
@@ -163,7 +166,9 @@ export function Lab({ locale }: { locale: SiteLocale }) {
           <div className={s.knot}><Knot locale={locale} paused={paused} suspended={!!active} /></div>
           <span className={s.mark} /><span className={s.mark} /><span className={s.mark} />
           <div className={s.gesture}>
-            <span>{t.drag}</span><Pause locale={locale} paused={paused} toggle={toggle} />
+            <span className={s.dragHint}>{t.drag}</span>
+            <span className={s.touchHint}>{t.touch}</span>
+            <Pause locale={locale} paused={paused} toggle={toggle} />
           </div>
         </div>
       </div>
