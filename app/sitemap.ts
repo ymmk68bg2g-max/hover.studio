@@ -41,5 +41,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.8,
     alternates: { languages: { en: siteUrl("/en/project-builder"), "uk-UA": siteUrl("/ua/project-builder") } },
   }));
-  return [...homes, ...services, ...cases, ...builders];
+  const labs = ["en", "ua"].map(locale => ({
+    url: siteUrl(`/${locale}/lab`),
+    changeFrequency: "monthly" as const,
+    priority: 0.8,
+    alternates: { languages: { en: siteUrl("/en/lab"), "uk-UA": siteUrl("/ua/lab") } },
+  }));
+  return [...homes, ...services, ...cases, ...builders, ...labs];
 }

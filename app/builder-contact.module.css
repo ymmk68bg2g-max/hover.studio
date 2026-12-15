@@ -145,7 +145,16 @@
 
 .decisions button:disabled { cursor: default; }
 
-.review :is(button, summary):focus-visible {
+.effect > span {
+  color: var(--active);
+  font: 400 .72rem/1.45 "IBM Plex Mono", monospace;
+}
+
+.effect .decisions { padding-top: 0; }
+.effect p { flex-basis: 100%; }
+
+.review :is(button, summary):focus-visible,
+.effect button:focus-visible {
   outline: 1px solid var(--active);
   outline-offset: 2px;
 }
@@ -159,6 +168,8 @@
 
   .link:hover > :global(.ui-arrow),
   .decisions button:enabled:hover > :global(.ui-arrow) { transform: translate(2px, -2px); }
+
+  .effect button:enabled:hover > :global(.ui-arrow) { transform: translateY(2px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

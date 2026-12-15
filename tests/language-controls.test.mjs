@@ -11,7 +11,7 @@ const compile = name => ts.transpileModule(
 const source = compile("site-chrome");
 const telegramSource = compile("telegram-link");
 
-function controls({ locale = "ua", href = "/en/work/yevai", prepared = "/en/work/yevai?view=details#contact", blockedStorage = false, draft = false } = {}) {
+function controls({ locale = "ua", pageKind = "project", href = "/en/work/yevai", prepared = "/en/work/yevai?view=details#contact", blockedStorage = false, draft = false } = {}) {
   const calls = [];
   const states = [];
   let stateIndex = 0;
@@ -53,10 +53,11 @@ function controls({ locale = "ua", href = "/en/work/yevai", prepared = "/en/work
       if (name === "./builder-entry") return { MenuBuilderEntry: "menu-builder-entry" };
       if (name === "./builder-contact") return {
         hasBuilderDraft: () => draft,
-        saveBuilderDraft: () => calls.push(["save-draft"]),
+        saveBuilderDraft: (...args) => calls.push(["save-draft", ...args]),
       };
       if (name === "./scroll-restoration") return {
-        navigateToAnchor: () => { throw new Error("Language controls must not use anchor navigation"); },
+        navigateToAnchor: target => calls.push(["anchor", target]),
+        prepareLabNavigation: target => calls.push(["lab-navigation", target]),
         prepareLanguageNavigation: target => {
           calls.push(["prepare", target, states[0], states[1]]);
           return prepared;
@@ -67,7 +68,7 @@ function controls({ locale = "ua", href = "/en/work/yevai", prepared = "/en/work
   });
   vm.runInNewContext(telegramSource, { exports: telegram, require: context.require });
   vm.runInContext(source, context);
-  const props = { locale, pageKind: "project", languageHref: href };
+  const props = { locale, pageKind, languageHref: href };
   const header = exports.SiteHeader(props);
   const footer = exports.SiteFooter(props);
   function walk(node, predicate, results = []) {
@@ -98,6 +99,65 @@ function click(overrides = {}) {
 }
 
 for (const locale of ["ua", "en"]) {
+  test(`${locale}: shared navigation places LAB third and saves a draft only on navigation`, () => {
+    for (const pageKind of ["home", "project", "service", "default", "lab"]) {
+      const p = controls({ locale, pageKind });
+      const lab = pageKind === "lab";
+      const navs = p.walk(p.header, node => node.type === "nav");
+      assert.equal(navs.length, 2);
+      for (const [index, nav] of navs.entries()) {
+        const links = p.walk(nav, n => n.type?.name === "NavigationLink").map(n => n.type(n.props));
+        assert.equal(links.length, 5);
+        const labLink = links[2];
+        assert.equal(labLink.type, "mock-link");
+        assert.equal(labLink.props.href, `/${locale}/lab`);
+        assert.equal(labLink.props.prefetch, false);
+        assert.equal(labLink.props["aria-current"], lab ? "page" : undefined);
+        assert.equal(labLink.props["aria-label"], index === 0 ? "LAB⁺" : "03 LAB⁺");
+        if (lab) {
+          assert.deepEqual(links.map(a => a.props.href), ["#work", "#services", "/lab", "#about", "#contact"].map(s => `/${locale}${s}`));
+        }
+        if (index) p.openMenu();
+        p.clearCalls();
+        const event = click();
+        labLink.props.onNavigate(event);
+        assert.equal(event.defaultPrevented, lab);
+        if (lab) assert.deepEqual(p.calls.at(-1), ["anchor", "#top"]);
+        else assert.deepEqual(p.calls[0], ["lab-navigation", `/${locale}/lab`]);
+        assert.deepEqual(p.calls.filter(c => c[0] === "save-draft"), lab ? [] : [["save-draft", "lab"]]);
+        if (index) assert.equal(p.states[0], false);
+      }
+      const action = p.walk(p.header, n => n.props?.["data-header-action"])[0];
+      const target = { home: "#contact", default: "#contact", service: `/${locale}#services`, project: `/${locale}#work`, lab: `/${locale}#contact` };
+      assert.equal(action.props.href, target[pageKind]);
+      if (lab) {
+        const logo = p.walk(p.header, n => n.type === "wordmark")[0];
+        assert.equal(logo.props.href, `/${locale}#top`);
+        p.clearCalls();
+        logo.props.onNavigate();
+        action.type(action.props).props.onNavigate();
+        assert.deepEqual(p.calls, [["lab-navigation", `/${locale}#top`], ["lab-navigation", `/${locale}#contact`]]);
+        const footerLinks = p.walk(p.footer, n => n.type?.name === "NavigationLink");
+        assert.deepEqual(footerLinks.map(n => n.props.href), ["work", "services", "about", "contact"].map(id => `/${locale}#${id}`));
+      }
+    }
+  });
+
+  test(`${locale}: switching LAB language preserves the experiment without reading the absent form`, () => {
+    const other = locale === "ua" ? "en" : "ua";
+    const href = `/${other}/lab`;
+    const prepared = href + "#experiment";
+    for (const draft of [true, false]) {
+      const p = controls({ locale, pageKind: "lab", href, prepared, draft });
+      for (const link of p.links) {
+        p.clearCalls();
+        link.props.onClick(click());
+        assert.deepEqual(p.calls.slice(-3), [["storage", "hover_locale", other], ["lab-navigation", prepared], ["push", prepared, false]]);
+        assert.ok(!p.calls.some(([type]) => type === "anchor" || type === "save-draft"));
+      }
+    }
+  });
+
   test(`${locale}: the menu location is localized and the footer exposes only the verified social link`, () => {
     const p = controls({ locale });
     const foot = p.walk(p.header, node => node.props?.className === "mobile-menu-foot")[0];
@@ -135,8 +195,8 @@ for (const locale of ["ua", "en"]) {
       const event = click();
       link.props.onClick(event);
       assert.equal(event.defaultPrevented, true);
-      assert.deepEqual(p.calls.slice(-3), [
-        ["storage", "hover_locale", other], ["save-draft"], ["push", prepared, false],
+      assert.deepEqual(p.calls.slice(-4), [
+        ["storage", "hover_locale", other], ["save-draft"], ["lab-navigation", prepared], ["push", prepared, false],
       ]);
       assert.ok(!p.calls.some(([action]) => action === "assign"));
     }

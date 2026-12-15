@@ -38,6 +38,32 @@ async function render(pathname) {
   };
 }
 
+test("LAB has three real previews, shared navigation and footer, with no gallery media on home", async () => {
+  for (const locale of locales) {
+    const { html, response } = await render(`/${locale}/lab`);
+    assert.equal(response.status, 200);
+    assert.equal(occurrences(html, "<h1"), 1);
+    assert.equal(occurrences(html, "<footer"), 1);
+    assert.doesNotMatch(html, /<form\b|<iframe\b|data:image\/webp;base64/);
+    assert.ok(html.includes('data-header-context="lab"'));
+    assert.equal(tagsForLab(html, locale).length, 2);
+    assert.ok(tagsForLab(html, locale).every(a => a.includes('aria-current="page"')));
+    assert.deepEqual(Array.from(html.matchAll(/data-experiment="([^"]+)"/g), match => match[1]),
+      ["kinetic-type", "gravity-grid", "product-reveal"]);
+    assert.ok(html.includes(locale === "ua" ? "Експерименти з типографікою" : "Experiments in typography"));
+    assert.ok(html.includes('/lab/control.webp') && html.includes('/lab/wire.webp'));
+    const home = await render(`/${locale}`);
+    assert.equal(tagsForLab(home.html, locale).length, 2);
+    assert.doesNotMatch(home.html, /data-experiment=|\/lab\/(control|wire)\.webp/);
+    const builder = await render(`/${locale}/project-builder`);
+    assert.equal(tagsForLab(builder.html, locale).length, 0);
+  }
+});
+
+function tagsForLab(html, locale) {
+  return (html.match(/<a\b[^>]*>/g) ?? []).filter(tag => tag.includes(`href="/${locale}/lab"`));
+}
+
 test("renders localized homepage metadata", async () => {
   const { response, html } = await render("/en");
 

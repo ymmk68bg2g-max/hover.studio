@@ -44,3 +44,15 @@ test("mobile menu locks both document and body scrolling", () => {
   assert.match(chrome, /event\.key !== "Escape"/);
   assert.match(chrome, /toggle\?\.focus\(\{ preventScroll: true \}\)/);
 });
+
+test("all five rows reveal in order and the LAB plus only rotates when motion is enabled", () => {
+  for (let i = 1; i <= 5; i++) {
+    const selector = `.mobile-menu.is-open nav a:nth-child(${i})`;
+    const delay = 150 + i * 50;
+    assert.ok(css.includes(`${selector}::after { transition-delay: ${delay}ms; }`));
+    assert.ok(css.includes(`${selector} .mobile-nav-label { transition-delay: 0ms, ${delay}ms, ${delay}ms; }`));
+  }
+  assert.match(css, /@media \(prefers-reduced-motion: no-preference\)\s*\{\s*\.nav-lab-plus\s*\{[^}]+transition: transform 300ms/);
+  assert.match(css, /a:focus-visible \.nav-lab-plus\s*\{\s*transform: rotate\(90deg\)/);
+  assert.match(css, /a:hover \.nav-lab-plus\s*\{\s*transform: rotate\(90deg\)/);
+});

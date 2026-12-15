@@ -87,6 +87,10 @@ test("mounted form updates only the selected service when a CTA changes preselec
   let needsRender = false;
   const hooks = [];
   const jsx = (type, props, key) => ({ type, props, key });
+  const contactModules = {
+    "./builder-contact": loadModule("builder-contact.ts"),
+    "./lab/experiments": loadModule("lab/experiments.ts"),
+  };
   const { ContactForm } = loadModule("contact-form.tsx", {
     "react/jsx-runtime": { jsx, jsxs: jsx },
     react: {
@@ -114,7 +118,8 @@ test("mounted form updates only the selected service when a CTA changes preselec
     "./google-ads-conversion": { reportContactConversion: () => { throw new Error("Must not track before delivery"); } },
     "./contact-turnstile": { ContactTurnstile: "turnstile" },
     "./builder-entry": { BuilderEntry: "a", clearBuilderSession() {} },
-    "./builder-contact": loadModule("builder-contact.ts"),
+    ...contactModules,
+    "./lab-contact": loadModule("lab-contact.ts", contactModules),
     "./builder-contact.module.css": { default: {} },
     "./contact-schema": schema,
   }, { process: { env: { NEXT_PUBLIC_TURNSTILE_SITE_KEY: "test-public-key" } } });

@@ -28,6 +28,8 @@ import {
   withoutBrief,
   type Assistance,
 } from "./builder-contact";
+import { appendLabEffect, prepareLabMessage, takeLabEffect, type LabDraft } from "./lab-contact";
+import { names as effectNames } from "./lab/experiments";
 import styles from "./builder-contact.module.css";
 
 type FormStatus = "idle" | "loading" | "success" | "validation" | "server" | "network" | "timeout" | "verification" | "rate-limit";
@@ -42,6 +44,9 @@ const copy = {
     added: "Answers added",
     use: "Use",
     add: "Add my answers",
+    addEffect: "Add effect to message",
+    skipEffect: "Not now",
+    effectTooLong: "Shorten your message to make room for the effect.",
     review: "Review updated answers",
     reviewIntro: "You edited your message after the previous selection. We’ve prepared updated answers for you to review.",
     preview: "Proposed message (editable)",
@@ -82,6 +87,9 @@ const copy = {
     added: "Відповіді додано",
     use: "Обрати",
     add: "Додати відповіді",
+    addEffect: "Додати ефект до повідомлення",
+    skipEffect: "Не зараз",
+    effectTooLong: "Скоротіть повідомлення, щоб додати опис ефекту.",
     review: "Переглянути оновлені відповіді",
     reviewIntro: "Ви змінили повідомлення після попереднього підбору. Ми підготували оновлені відповіді. Перегляньте їх перед застосуванням.",
     preview: "Майбутнє повідомлення (можна редагувати)",
@@ -124,6 +132,7 @@ export function ContactForm({ locale, initialService, preselectionKey, showBuild
   const [status, setStatus] = useState<FormStatus>("idle");
   const [selection, setSelection] = useState({ requested: initialService, context: preselectionKey, value: initialService ?? "", manual: false });
   const [assistance, setAssistance] = useState<Assistance>();
+  const [lab, setLab] = useState<LabDraft>();
   const textarea = useRef<HTMLTextAreaElement>(null);
   const reviewPanel = useRef<HTMLDetailsElement>(null);
   const [reviewHint, setReviewHint] = useState<"resolve" | "checkPreview" | null>(null);
@@ -132,18 +141,25 @@ export function ContactForm({ locale, initialService, preselectionKey, showBuild
     if (!form || !textarea.current) return;
     if (firstMount.current) {
       firstMount.current = false;
-      const draft = takeBuilderDraft(locale, textarea.current.maxLength);
+      const field = textarea.current;
+      const draft = takeBuilderDraft(locale, field.maxLength);
       if (draft) {
-        for (const field of ["name", "email", "company", "budgetId", "message"] as const) {
-          const control = form.elements.namedItem(field) as HTMLInputElement;
-          control.value = draft[field];
+        for (const name of ["name", "email", "company", "budgetId"] as const) {
+          const control = form.elements.namedItem(name) as HTMLInputElement;
+          control.value = draft[name];
         }
         setSelection(current => ({ ...current, value: draft.serviceId || initialService || "", manual: draft.manual }));
         setAssistance(draft.assistance);
       }
+      const selected = takeLabEffect(locale, window.location);
+      if (draft || selected) {
+        const next = prepareLabMessage(locale, draft?.message ?? field.value, field.maxLength, selected, draft?.lab, draft?.fromLab);
+        field.value = next.message;
+        setLab(next.lab);
+      }
     }
-    return bindBuilderForm(form, selection.manual, assistance);
-  }, [assistance, initialService, locale, selection.manual, setSelection, setAssistance]);
+    return bindBuilderForm(form, selection.manual, assistance, lab);
+  }, [assistance, initialService, lab, locale, selection.manual, setSelection, setAssistance, setLab]);
 
   // An ordinary service CTA starts a different context. Preserve the visitor's
   // own text even if they appended it to the automatically inserted answers.
@@ -172,6 +188,7 @@ export function ContactForm({ locale, initialService, preselectionKey, showBuild
   const resetBuilder = () => {
     discardBuilderDraft();
     clearBuilderSession();
+    setLab(undefined);
     if (assistance) {
       setAssistance(undefined);
       setSelection({ requested: initialService, context: preselectionKey, value: initialService ?? "", manual: false });
@@ -191,6 +208,20 @@ export function ContactForm({ locale, initialService, preselectionKey, showBuild
     field.focus();
   };
   const [errors, setErrors] = useState<Partial<Record<ContactField, string>>>({});
+  const chooseEffect = (apply: boolean) => {
+    const field = textarea.current;
+    if (!lab || !field) return;
+    if (apply) {
+      const next = appendLabEffect(locale, field.value, field.maxLength, lab);
+      setLab(next.lab);
+      if (next.lab.tooLong) return;
+      field.value = next.message;
+      setErrors(current => ({ ...current, message: undefined }));
+    } else {
+      setLab({ added: lab.added });
+    }
+    field.focus();
+  };
   const resolveReview = (apply: boolean) => {
     const field = textarea.current;
     if (!field || !review || (apply && previewError)) return;
@@ -490,6 +521,16 @@ export function ContactForm({ locale, initialService, preselectionKey, showBuild
           </details>}
         </div>
       )}
+      {!review && lab?.pending && (
+        <div className={`${styles.options} ${styles.effect}`} role="group" aria-labelledby="contact-lab-effect">
+          <span id="contact-lab-effect">LAB⁺ / {effectNames[lab.pending]}</span>
+          <div className={styles.decisions}>
+            <button type="button" onClick={() => chooseEffect(true)}>{t.addEffect} <UiArrow direction="down" /></button>
+            <button type="button" onClick={() => chooseEffect(false)}>{t.skipEffect}</button>
+          </div>
+          {lab.tooLong && <p role="status">{t.effectTooLong}</p>}
+        </div>
+      )}
       <label className="full">
         <span><span id={`contact-${locale}-message-label`}>{t.fields.message} <i aria-hidden="true">*</i></span>
           {assistance?.inserted && !assistance.review && !assistance.kept && !assistance.tooLong && (
@@ -499,6 +540,7 @@ export function ContactForm({ locale, initialService, preselectionKey, showBuild
         <textarea ref={textarea} aria-labelledby={`contact-${locale}-message-label`} name="message" rows={3} maxLength={4000}
           onChange={event => {
             const message = event.currentTarget.value;
+            if (lab?.tooLong) setLab({ ...lab, tooLong: false });
             if (review) {
               if (review.edited) setReviewHint("checkPreview");
               else if (assistance.inserted) setAssistance({ ...assistance, review: {

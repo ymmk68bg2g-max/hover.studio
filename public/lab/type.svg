@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<rect width="640" height="400" fill="#ff4a17"/>
+<defs>
+<path id="T" d="M0 0H100V14H59V100H41V14H0Z"/>
+<path id="Y" d="M0 0H21L50 45L79 0H100L59 61V100H41V61Z"/>
+<path id="P" d="M0 0H51C82 0 100 12 100 33C100 54 82 66 51 66H21V100H0ZM21 14V52H50C69 52 79 46 79 33C79 20 69 14 50 14Z"/>
+<path id="E" d="M0 0H100V14H22V43H94V57H22V86H100V100H0Z"/>
+</defs>
+<g stroke-linejoin="round">
+<use href="#T" transform="matrix(1.345 0 0 1.784 55.688 -68.819)" fill="none" stroke="#12110f" stroke-width=".85"/>
+<use href="#T" transform="matrix(1.345 0 0 1.784 55.688 323.425)" fill="none" stroke="#12110f" stroke-width=".85"/>
+<use href="#T" transform="matrix(1.345 0 0 1.784 55.688 127.303)" fill="#101010"/>
+<use href="#Y" transform="matrix(1.784 0 0 2.07 199.2 -96.813)" fill="none" stroke="#12110f" stroke-width=".85"/>
+<use href="#Y" transform="matrix(1.784 0 0 2.07 199.2 352.451)" fill="none" stroke="#12110f" stroke-width=".85"/>
+<use href="#Y" transform="matrix(1.784 0 0 2.07 199.2 127.819)" fill="#101010"/>
+<use href="#P" transform="matrix(1.065 0 0 1.532 386.625 -25.075)" fill="none" stroke="#12110f" stroke-width=".85"/>
+<use href="#P" transform="matrix(1.065 0 0 1.532 386.625 316.617)" fill="none" stroke="#12110f" stroke-width=".85"/>
+<use href="#P" transform="matrix(1.065 0 0 1.532 386.625 145.771)" fill="#101010"/>
+<use href="#E" transform="matrix(0.822 0 0 1.304 502.137 -12.65)" fill="none" stroke="#12110f" stroke-width=".85"/>
+<use href="#E" transform="matrix(0.822 0 0 1.304 502.137 283.589)" fill="none" stroke="#12110f" stroke-width=".85"/>
+<use href="#E" transform="matrix(0.822 0 0 1.304 502.137 135.469)" fill="#101010"/>
+</g>
+</svg>

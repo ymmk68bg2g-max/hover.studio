@@ -1,4 +1,5 @@
 import type { ContactPayload, ContactServiceId } from "./contact-schema";
+import type { LabDraft } from "./lab-contact";
 import type { ServiceLocale } from "./services";
 
 // The Builder prepares both translations. The shared form never imports the
@@ -22,7 +23,7 @@ type Fields = Omit<ContactPayload, "locale" | "budgetId" | "serviceId"> & {
   budgetId: string;
   serviceId: string;
 };
-type Draft = Fields & { manual: boolean; assistance?: Assistance };
+type Draft = Fields & { manual: boolean; assistance?: Assistance; lab?: LabDraft; fromLab?: boolean };
 const blank: Draft = {
   name: "", email: "", company: "", message: "", budgetId: "", serviceId: "", manual: false,
 };
@@ -33,18 +34,18 @@ let mounted: { engaged: boolean; read: () => Draft } | undefined;
 let draft: Draft | undefined;
 let incoming: Result | undefined;
 
-export function bindBuilderForm(form: HTMLFormElement, manual: boolean, assistance?: Assistance) {
+export function bindBuilderForm(form: HTMLFormElement, manual: boolean, assistance?: Assistance, lab?: LabDraft) {
   const field = (name: keyof Fields) => (form.elements.namedItem(name) as HTMLInputElement).value;
   const binding = {
-    engaged: !!assistance,
+    engaged: !!assistance || !!lab,
     read: () => ({
       name: field("name"), email: field("email"), company: field("company"),
       budgetId: field("budgetId"), serviceId: field("serviceId"), message: field("message"),
-      manual, assistance,
+      manual, assistance, ...(lab && { lab }),
     }),
   };
   mounted = binding;
-  // Forward after Back can reopen the Builder without clicking its link.
+  // Forward after Back can reopen the Builder or LAB without clicking its link.
   // Next may detach the form before popstate, so capture on ref cleanup.
   const view = form.ownerDocument.defaultView;
   const current = view?.location.pathname;
@@ -52,7 +53,8 @@ export function bindBuilderForm(form: HTMLFormElement, manual: boolean, assistan
     if (mounted !== binding) return;
     const target = view?.location.pathname;
     const languageSwitch = binding.engaged && current !== target && current?.slice(3) === target?.slice(3);
-    if (target && (languageSwitch || /^\/(?:ua|en)\/project-builder\/?$/.test(target))) saveBuilderDraft();
+    if (target && /^\/(?:ua|en)\/lab\/?$/.test(target)) saveBuilderDraft("lab");
+    else if (target && (languageSwitch || /^\/(?:ua|en)\/project-builder\/?$/.test(target))) saveBuilderDraft();
     mounted = undefined;
   };
 }
@@ -61,8 +63,12 @@ export function hasBuilderDraft() {
   return !!mounted?.engaged;
 }
 
-export function saveBuilderDraft() {
-  draft = mounted?.read();
+export function saveBuilderDraft(destination?: "lab") {
+  // Opening Builder from the LAB menu has no mounted form. Keep the draft
+  // captured on entry to LAB, entirely separate from the questionnaire.
+  if (mounted) draft = mounted.read();
+  if (draft && destination === "lab") draft.fromLab = true;
+  else if (draft) delete draft.fromLab;
   incoming = undefined;
 }
 

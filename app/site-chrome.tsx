@@ -12,17 +12,18 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentPropsWithoutRef,
   type MouseEvent,
   type ReactNode,
 } from "react";
 import { privacyPublicationStatus } from "./client-experience-config";
 import { Wordmark } from "./wordmark";
-import { navigateToAnchor, prepareLanguageNavigation } from "./scroll-restoration";
+import { navigateToAnchor, prepareLabNavigation, prepareLanguageNavigation } from "./scroll-restoration";
 import { TelegramLink } from "./telegram-link";
 import { UiArrow } from "./ui-arrow";
 
 export type SiteLocale = "en" | "ua";
-export type SitePageKind = "home" | "service" | "project" | "default";
+export type SitePageKind = "home" | "service" | "project" | "lab" | "default";
 
 const chromeCopy = {
   en: {
@@ -81,6 +82,34 @@ type SiteChromeProps = {
 
 function HeaderArrow() {
   return <UiArrow />;
+}
+
+function LabPlus() {
+  return (
+    <svg className="nav-lab-plus" viewBox="0 0 10 10" aria-hidden="true" focusable="false">
+      <path d="M0 5h10M5 0v10" stroke="currentColor" strokeWidth="1.8" />
+    </svg>
+  );
+}
+
+// LAB handoffs stay in memory. Keep native anchor behavior for the rest of the site.
+function NavigationLink({ client, onNavigate, ...props }: ComponentPropsWithoutRef<"a"> & {
+  href: string;
+  client: boolean;
+  onNavigate?: () => void;
+}) {
+  if (!client) return <a {...props} />;
+  return <Link {...props} prefetch={false} onNavigate={event => {
+    // A same-page router push can revive a cached demo fragment after closing it.
+    if (props["aria-current"] === "page") {
+      event.preventDefault();
+      onNavigate?.();
+      navigateToAnchor("#top");
+      return;
+    }
+    prepareLabNavigation(props.href);
+    onNavigate?.();
+  }} />;
 }
 
 function CompactMenuIcon({ open }: { open: boolean }) {
@@ -144,8 +173,10 @@ function LanguageLink({ href, locale, beforeNavigate, children, ...props }: {
     event.preventDefault();
     try { localStorage.setItem("hover_locale", locale); } catch { /* Navigation works without storage. */ }
     // Keep personal drafts in memory when changing language after a handoff.
-    if (hasBuilderDraft()) {
-      saveBuilderDraft();
+    const isLab = href.endsWith("/lab");
+    if (isLab || hasBuilderDraft()) {
+      if (!isLab) saveBuilderDraft();
+      prepareLabNavigation(target);
       router.push(target, { scroll: false });
       return;
     }
@@ -157,10 +188,12 @@ export function SiteHeader({ locale, pageKind, languageHref }: SiteChromeProps) 
   const t = chromeCopy[locale];
   const otherLocale: SiteLocale = locale === "en" ? "ua" : "en";
   const isHome = pageKind === "home";
-  const activeSection = pageKind === "service" ? "services" : pageKind === "project" ? "work" : null;
+  const isLab = pageKind === "lab";
+  const activeSection = isLab ? "lab" : pageKind === "service" ? "services" : pageKind === "project" ? "work" : null;
   const navItems = useMemo(() => [
     { id: "work", label: t.work },
     { id: "services", label: t.services },
+    { id: "lab", label: "LAB" },
     { id: "about", label: t.about },
     { id: "contact", label: t.contact },
   ], [t.about, t.contact, t.services, t.work]);
@@ -185,14 +218,17 @@ export function SiteHeader({ locale, pageKind, languageHref }: SiteChromeProps) 
     setMenuPhase("closing");
   }, []);
 
-  const hrefFor = (id: string) => isHome || id === "contact" ? `#${id}` : `/${locale}#${id}`;
-  const mobileHrefFor = (id: string) => isHome ? `#${id}` : `/${locale}#${id}`;
-  const homeHref = isHome ? "#top" : `/${locale}`;
+  const hrefFor = (id: string, mobile = false) => {
+    if (id === "lab") return `/${locale}/lab`;
+    return isHome || (!mobile && !isLab && id === "contact") ? `#${id}` : `/${locale}#${id}`;
+  };
+  const currentFor = (id: string) => activeNav !== id ? undefined : id === "lab" ? "page" : "location";
+  const homeHref = isHome ? "#top" : isLab ? `/${locale}#top` : `/${locale}`;
   const action = pageKind === "service"
     ? { href: `/${locale}#services`, label: t.backServices }
     : pageKind === "project"
       ? { href: `/${locale}#work`, label: t.backWork }
-      : { href: "#contact", label: t.start };
+      : { href: hrefFor("contact"), label: t.start };
   const mobileActionHref = !isHome && pageKind === "default" ? `/${locale}#contact` : action.href;
 
   useEffect(() => {
@@ -370,6 +406,8 @@ export function SiteHeader({ locale, pageKind, languageHref }: SiteChromeProps) 
   };
 
   const closeForNavigation = () => flushSync(closeMenu);
+  const enterLab = () => { if (!isLab) saveBuilderDraft("lab"); };
+  const leaveLabForHome = isLab ? () => prepareLabNavigation(homeHref) : undefined;
 
   return (
     <>
@@ -387,18 +425,21 @@ export function SiteHeader({ locale, pageKind, languageHref }: SiteChromeProps) 
         data-site-header
         data-header-context={pageKind}
       >
-        <Wordmark href={homeHref} onClick={closeForNavigation} />
+        <Wordmark href={homeHref} onClick={closeForNavigation} onNavigate={leaveLabForHome} />
         <nav className="desktop-nav" aria-label={t.navigation}>
           {navItems.map(({ id, label }) => (
-            <a
+            <NavigationLink
+              client={isLab || id === "lab"}
+              onNavigate={id === "lab" ? enterLab : undefined}
               href={hrefFor(id)}
               key={id}
               className={activeNav === id ? "is-active" : ""}
-              aria-label={label}
-              aria-current={activeNav === id ? "location" : undefined}
+              aria-label={id === "lab" ? "LAB⁺" : label}
+              aria-current={currentFor(id)}
             >
               <span className="nav-reveal" data-label={label}><span className="nav-visible-label">{label}</span></span>
-            </a>
+              {id === "lab" && <LabPlus />}
+            </NavigationLink>
           ))}
         </nav>
         <div className="header-actions">
@@ -413,10 +454,10 @@ export function SiteHeader({ locale, pageKind, languageHref }: SiteChromeProps) 
           >
             <span className={locale === "ua" ? "active" : ""}>UA</span> / <span className={locale === "en" ? "active" : ""}>EN</span>
           </LanguageLink>
-          <a className="header-cta" href={action.href} data-header-action>
+          <NavigationLink client={isLab} className="header-cta" href={action.href} data-header-action>
             <span>{pageKind === "service" || pageKind === "project" ? <><UiArrow direction="left" />{" "}</> : null}{action.label}</span>
-            {pageKind === "home" || pageKind === "default" ? <HeaderArrow /> : null}
-          </a>
+            {isHome || isLab || pageKind === "default" ? <HeaderArrow /> : null}
+          </NavigationLink>
           <button
             ref={toggleRef}
             className="menu-toggle"
@@ -452,31 +493,41 @@ export function SiteHeader({ locale, pageKind, languageHref }: SiteChromeProps) 
       <div id="mobile-navigation" className={`mobile-menu ${menuOpen ? "is-open" : ""}`} aria-hidden={!menuOpen} inert={!menuOpen}>
         <nav aria-label={t.mobileNavigation}>
           {navItems.map(({ id, label }, index) => {
-            const href = mobileHrefFor(id);
+            const href = hrefFor(id, true);
+            const client = isLab || id === "lab";
             return (
-              <a
+              <NavigationLink
+                client={client}
                 key={id}
                 href={href}
                 className={`${activeNav === id ? "is-active" : ""} ${mobileTap === href ? "is-pressed" : ""}`}
-                aria-current={activeNav === id ? "location" : undefined}
-                onClick={(event) => followMobileNav(event, href)}
+                aria-current={currentFor(id)}
+                aria-label={id === "lab" ? `0${index + 1} LAB⁺` : undefined}
+                onClick={client ? undefined : (event) => followMobileNav(event, href)}
+                onNavigate={() => {
+                  if (id === "lab") enterLab();
+                  setMobileTap(href);
+                  closeForNavigation();
+                }}
               >
                 <span className="mobile-nav-index">0{index + 1}</span>
-                <span className="mobile-nav-label">{label}</span>
-              </a>
+                <span className="mobile-nav-label">{label}{id === "lab" && <LabPlus />}</span>
+              </NavigationLink>
             );
           })}
         </nav>
         <MenuBuilderEntry locale={locale} closeMenu={closeForNavigation} />
         {pageKind !== "home" ? (
-          <a
+          <NavigationLink
+            client={isLab}
             className={`mobile-context-action ${mobileTap === mobileActionHref ? "is-pressed" : ""}`}
             href={mobileActionHref}
             aria-label={action.label}
-            onClick={(event) => followMobileNav(event, mobileActionHref)}
+            onClick={isLab ? undefined : (event) => followMobileNav(event, mobileActionHref)}
+            onNavigate={closeForNavigation}
           >
             {pageKind === "service" || pageKind === "project" ? <><UiArrow direction="left" />{" "}</> : null}{action.label}
-          </a>
+          </NavigationLink>
         ) : null}
         <div className="mobile-menu-bottom">
           <div className="mobile-menu-contact">
@@ -486,7 +537,7 @@ export function SiteHeader({ locale, pageKind, languageHref }: SiteChromeProps) 
             }} />
           </div>
           <div className="mobile-menu-brand">
-            <Wordmark href={homeHref} onClick={closeForNavigation} />
+            <Wordmark href={homeHref} onClick={closeForNavigation} onNavigate={leaveLabForHome} />
             <span>DESIGN THAT RESPONDS.</span>
           </div>
           <div className="mobile-menu-foot">
@@ -516,21 +567,26 @@ export function SiteFooter({ locale, pageKind, languageHref }: SiteChromeProps) 
   const t = chromeCopy[locale];
   const otherLocale: SiteLocale = locale === "en" ? "ua" : "en";
   const isHome = pageKind === "home";
-  const hrefFor = (id: string) => isHome || id === "contact" ? `#${id}` : `/${locale}#${id}`;
-  const brandHref = isHome ? "#top" : `/${locale}`;
+  const isLab = pageKind === "lab";
+  const hrefFor = (id: string) => isHome || (!isLab && id === "contact") ? `#${id}` : `/${locale}#${id}`;
+  const brandHref = isHome ? "#top" : isLab ? `/${locale}#top` : `/${locale}`;
   const privacyLabel = privacyPublicationStatus === "draft" ? t.privacyDraft : t.privacy;
 
   return (
     <footer className="footer" data-site-footer data-scroll-region="footer">
-      <div className="footer-top"><Link href={brandHref} className="footer-brand">HOVER.STUDIO</Link><a className="footer-link" href="#top">{t.top}{" "}<UiArrow direction="up" /></a></div>
+      <div className="footer-top">
+        <Link href={brandHref} className="footer-brand" onNavigate={isLab ? () => prepareLabNavigation(brandHref) : undefined}>HOVER.STUDIO</Link>
+        <a className="footer-link" href="#top">{t.top}{" "}<UiArrow direction="up" /></a>
+      </div>
       <div className="footer-grid">
         <span className="footer-info">{t.descriptor}</span>
         <span className="footer-info preline">{t.location}</span>
         <nav aria-label={t.footerNavigation}>
-          <div className="footer-link-row"><a className="footer-link" href={hrefFor("work")}>{t.work}</a></div>
-          <div className="footer-link-row"><a className="footer-link" href={hrefFor("services")}>{t.services}</a></div>
-          <div className="footer-link-row"><a className="footer-link" href={hrefFor("about")}>{t.about}</a></div>
-          <div className="footer-link-row"><a className="footer-link" href={hrefFor("contact")}>{t.contact}</a></div>
+          {(["work", "services", "about", "contact"] as const).map(id => (
+            <div className="footer-link-row" key={id}>
+              <NavigationLink client={isLab} className="footer-link" href={hrefFor(id)}>{t[id]}</NavigationLink>
+            </div>
+          ))}
           {privacyPublicationStatus !== "hidden" ? <div className="footer-link-row"><Link className="footer-link" href={`/${locale}/privacy`}>{privacyLabel}</Link></div> : null}
         </nav>
         <nav aria-label={t.socialNavigation}>

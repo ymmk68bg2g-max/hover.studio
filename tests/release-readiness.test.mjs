@@ -17,6 +17,7 @@ const projectImages = {
 const routes = locales.flatMap(locale => [
   { path: `/${locale}`, locale, suffix: "", kind: "home" },
   { path: `/${locale}/project-builder`, locale, suffix: "/project-builder", kind: "builder" },
+  { path: `/${locale}/lab`, locale, suffix: "/lab", kind: "lab" },
   ...serviceSlugs.map(slug => ({
     path: `/${locale}/services/${slug}`, locale, suffix: `/services/${slug}`, kind: "service",
     image: slug === "chatbots" ? `/images/chatbots-share-${locale}.png` : undefined,
@@ -45,7 +46,7 @@ function meta(body, name) {
 }
 
 test("all production routes render explicit document language, approved canonicals and reciprocal language pairs", async () => {
-  assert.equal(routes.length, 28);
+  assert.equal(routes.length, 30);
   for (const route of routes) {
     const other = route.locale === "ua" ? "en" : "ua";
     const { response, body } = await request(route.path, { headers: {
@@ -88,7 +89,7 @@ test("indexable pages expose localized social metadata with existing approved im
 });
 
 test("preview requests remain noindex while retaining production canonical and social URLs", async () => {
-  for (const path of ["/ua", "/en", "/ua/project-builder", "/en/project-builder", "/ua/services/landing-pages", "/en/work/solarcity", "/ua/privacy"]) {
+  for (const path of ["/ua", "/en", "/ua/lab", "/en/lab", "/ua/project-builder", "/en/project-builder", "/ua/services/landing-pages", "/en/work/solarcity", "/ua/privacy"]) {
     const { response, body } = await request(path, { origin: previewOrigin });
     assert.equal(response.status, 200, path);
     assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow", path);
@@ -112,7 +113,7 @@ test("robots varies by actual host and sitemap lists all current public routes w
     assert.equal(response.status, 200);
     const urls = Array.from(body.matchAll(/<loc>([^<]+)<\/loc>/g), match => match[1]);
     const expected = routes.filter(route => route.kind !== "privacy" && route.suffix !== "/work/ai-commercial-blueprint").map(route => productionOrigin + route.path);
-    assert.equal(urls.length, 24);
+    assert.equal(urls.length, 26);
     assert.deepEqual([...urls].sort(), expected.sort());
     assert.doesNotMatch(body, /preview\.example|\.vercel\.app|\/privacy|ai-commercial-blueprint/);
   }

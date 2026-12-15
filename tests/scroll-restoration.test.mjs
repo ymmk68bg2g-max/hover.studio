@@ -41,7 +41,8 @@ function page({ path = '/ua', hash = '', type = 'navigate', saved = null, labelP
       setItem: (key, value) => storageAccess(() => storage.set(key, value)),
       removeItem: key => storageAccess(() => storage.delete(key)),
     },
-    history: { state: null, scrollRestoration: 'auto', pushState: (_state, _title, target) => { url = new URL(target, url); } },
+    history: { state: null, scrollRestoration: 'auto', pushState: (_state, _title, target) => { url = new URL(target, url); },
+      replaceState: (_state, _title, target) => { url = new URL(target, url); } },
     requestAnimationFrame: fn => { frames.set(++frameId, fn); return frameId; },
     cancelAnimationFrame: id => frames.delete(id),
     scrollTo: ({ top }) => { win.scrollY = top; win.dispatchEvent(new Event('scroll')); },
@@ -97,6 +98,7 @@ function page({ path = '/ua', hash = '', type = 'navigate', saved = null, labelP
       if (name === 'next/navigation') return { usePathname: () => url.pathname };
       if (name === 'react') return {
         useEffect: fn => { effect = fn; },
+        useLayoutEffect: fn => fn(),
         useRef: initial => refs[refIndex++] ?? (refs[refIndex - 1] = { current: initial }),
       };
       throw new Error(name);
@@ -125,6 +127,7 @@ function page({ path = '/ua', hash = '', type = 'navigate', saved = null, labelP
       return event;
     },
     prepareLanguage: exports.prepareLanguageNavigation,
+    prepareLab: exports.prepareLabNavigation,
     commit: href => { cleanup(); url = new URL(href, url); win.scrollY = 0; mount(); },
     elapse: milliseconds => { wallTime += milliseconds; },
     now: () => wallTime,
@@ -134,6 +137,21 @@ function page({ path = '/ua', hash = '', type = 'navigate', saved = null, labelP
     traverse: href => { url = new URL(href, url); win.dispatchEvent(new Event('popstate')); win.dispatchEvent(new Event('hashchange')); },
   };
 }
+
+test('LAB uses the requested fragment once, including on a cached route with an old hash', () => {
+  const p = page({path: '/ua/lab', hash: '#product-reveal'});
+  assert.equal(p.win.location.hash, '#product-reveal');
+  p.prepareLab('/ua#contact');
+  p.commit('/ua?source=example#contact#contact');
+  assert.equal(p.win.location.search, '?source=example');
+  assert.equal(p.win.location.hash, '#contact');
+  p.prepareLab('/ua/lab');
+  p.commit('/ua/lab#product-reveal');
+  assert.equal(p.win.location.hash, '');
+  p.traverse('/ua/lab#gravity-grid');
+  assert.equal(p.win.location.hash, '#gravity-grid');
+  p.unmount();
+});
 
 test('the keyboard skip link focuses main without creating a sequential tab stop or native scroll jump', () => {
   const p = page();

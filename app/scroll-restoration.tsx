@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 const STORAGE_PREFIX = "hover-scroll:";
 const ANCHOR_NAVIGATION = "hover:anchor-navigation";
@@ -23,12 +23,21 @@ type LanguagePosition = {
 
 let pendingLanguagePosition: LanguagePosition | null = null;
 
+// A cached App Router destination can include its original fragment. Remember
+// the anchor of this specific in-tab transition, never a deep link or Back.
+let labNavigation: URL | null = null;
+export function prepareLabNavigation(href: string) {
+  const target = new URL(href, window.location.href);
+  labNavigation = target.pathname === window.location.pathname ? null : target;
+}
+
 // One return per visit. Only the live tab retains the position of the opener.
 type BuilderReturn = { path: string; selector: string; position?: number };
 let builderReturn: BuilderReturn | null = null;
 
 export function prepareBuilderReturn(path: string, selector: string, position?: number) {
   builderReturn = path ? { path, selector, position } : null;
+  if (selector === ".contact-form-wrap") prepareLabNavigation(path + "#contact");
 }
 
 // Use flow coordinates so the reveal animation cannot move the scroll target.
@@ -171,10 +180,16 @@ function languagePosition(position: LanguagePosition) {
   return start + position.progress * Math.max(1, end - start) - headerOffset();
 }
 
+// Capture before pushState even when the browser has not delivered the
+// scroll event yet (e.g. keyboard focus or a tap during inertial scrolling).
+export function rememberScrollPosition() {
+  savePosition(storageKey(), window.scrollY);
+}
+
 // Used by delayed mobile-menu links as well as ordinary same-page anchors.
 export function navigateToAnchor(href: string) {
   const url = new URL(href, window.location.href);
-  savePosition(storageKey(), window.scrollY);
+  rememberScrollPosition();
   if (url.href !== window.location.href) {
     window.history.pushState(window.history.state, "", url);
   }
@@ -186,6 +201,14 @@ export function ScrollRestoration() {
   const previousPathname = useRef<string | null>(null);
   const historyTraversalKey = useRef<string | null>(null);
   const languageArrival = useRef<LanguagePosition | null>(null);
+
+  useLayoutEffect(() => {
+    const target = labNavigation;
+    labNavigation = null;
+    if (target?.pathname === pathname && pathname === window.location.pathname && target.hash !== window.location.hash) {
+      window.history.replaceState(null, "", pathname + window.location.search + target.hash);
+    }
+  }, [pathname]);
 
   useEffect(() => {
     if (window.location.pathname !== pathname) return;
@@ -291,6 +314,7 @@ export function ScrollRestoration() {
       restore();
     };
     const onPopState = () => {
+      labNavigation = null;
       historyTraversalKey.current = storageKey();
       traversedUrl = window.location.href;
       if (window.location.pathname === pathname) restore(readSavedPosition(storageKey()));

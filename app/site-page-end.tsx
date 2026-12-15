@@ -73,6 +73,9 @@ export function SitePageEnd({ fallbackLocale }: { fallbackLocale: SiteLocale }) 
   }, [pathname, locale]);
 
   if (hasLocale && parts.length === 2 && parts[1] === "project-builder") return null;
+  if (hasLocale && parts.length === 2 && parts[1] === "lab") {
+    return <SiteFooter locale={locale} pageKind="lab" languageHref={languageHref} />;
+  }
   const showBuilder = pageKind === "home" || (isServiceSlug(routeService)
     && routeService !== "website-care" && routeService !== "chatbots");
   return (

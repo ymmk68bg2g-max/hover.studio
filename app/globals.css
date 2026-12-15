@@ -223,6 +223,23 @@ button {
   backdrop-filter: blur(10px);
 }
 
+.site-header[data-header-context="lab"] {
+  background: rgb(16 16 16 / 94%);
+  color: var(--paper);
+}
+
+.site-header[data-header-context="lab"].is-compact {
+  border-color: #343432;
+}
+
+.site-header[data-header-context="lab"] .language {
+  color: var(--shell-meta-dark);
+}
+
+.site-header[data-header-context="lab"] .language .active {
+  color: var(--paper);
+}
+
 .wordmark {
   display: inline-flex;
   align-items: center;
@@ -295,6 +312,37 @@ button {
   display: inline-grid;
   overflow: hidden;
   line-height: 1.2;
+}
+
+.nav-lab-plus {
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  margin: 0.14em 0 0 0.1em;
+  vertical-align: top;
+  color: var(--active);
+}
+
+.mobile-nav-label .nav-lab-plus {
+  width: 0.39em;
+  height: 0.39em;
+  margin-top: 0.12em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .nav-lab-plus {
+    transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  a:focus-visible .nav-lab-plus {
+    transform: rotate(90deg);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  a:hover .nav-lab-plus {
+    transform: rotate(90deg);
+  }
 }
 
 .nav-reveal::before,
@@ -597,6 +645,7 @@ button {
 .mobile-menu.is-open nav a:nth-child(2)::after { transition-delay: 250ms; }
 .mobile-menu.is-open nav a:nth-child(3)::after { transition-delay: 300ms; }
 .mobile-menu.is-open nav a:nth-child(4)::after { transition-delay: 350ms; }
+.mobile-menu.is-open nav a:nth-child(5)::after { transition-delay: 400ms; }
 
 .mobile-menu.is-open nav a::after {
   transform: scaleX(1);
@@ -644,6 +693,8 @@ button {
 .mobile-menu.is-open nav a:nth-child(3) .mobile-nav-label { transition-delay: 0ms, 300ms, 300ms; }
 .mobile-menu.is-open nav a:nth-child(4) .mobile-nav-index,
 .mobile-menu.is-open nav a:nth-child(4) .mobile-nav-label { transition-delay: 0ms, 350ms, 350ms; }
+.mobile-menu.is-open nav a:nth-child(5) .mobile-nav-index,
+.mobile-menu.is-open nav a:nth-child(5) .mobile-nav-label { transition-delay: 0ms, 400ms, 400ms; }
 
 .mobile-menu nav a.is-pressed .mobile-nav-index,
 .mobile-menu nav a.is-pressed .mobile-nav-label {

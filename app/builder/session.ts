@@ -12,7 +12,7 @@ function validOrigin(origin?: Origin): Origin | undefined {
   const { source, suffix, service } = origin;
   const known = suffix === "" || (typeof suffix === "string" && (
     (suffix.startsWith("/services/") && isServiceSlug(suffix.slice(10))) ||
-    (source === "menu" && (suffix === "/privacy" || caseSlugs.some(slug => suffix === "/work/" + slug)))
+    (source === "menu" && (suffix === "/privacy" || suffix === "/lab" || caseSlugs.some(slug => suffix === "/work/" + slug)))
   ));
   if (!known || (source === "services" && suffix)) return;
   return { source, suffix, service: isServiceSlug(service) ? service : undefined };
