@@ -281,9 +281,22 @@ export const Knot = (props: SceneProps) => <Surface {...props} kind="knot" />;
 export const Type = (props: SceneProps) => <Surface {...props} kind="type" />;
 export const Grid = (props: SceneProps) => <Surface {...props} kind="grid" />;
 
+// The original render has a solid black wedge between the two legs of the R.
+// Match the panel's coordinate system so the lettering follows the moving split.
+function PanelLettering() {
+  return (
+    <svg aria-hidden="true" className={s.panelLettering} viewBox="0 0 1800 1220">
+      <path fill="#4c4e50" d="M695 279.5l5.6 1.7-1.6 2.3 15 4.65-2.35 14.65-25-7.7Z" />
+      <path fill="#bdbfbe" stroke="#bdbfbe" strokeOpacity=".5" strokeWidth=".85"
+        d="M696.9 287.5l6.1 1.9.65 13.3-14.8-4.6Z" />
+    </svg>
+  );
+}
+
 export function Reveal({ locale, value, preview, onChange }: SceneProps) {
   const [hover, setHover] = useState(52);
   const [missing, setMissing] = useState<string[]>([]);
+  const [modelReady, setModelReady] = useState(false);
   const split = preview ? hover : Number(value);
   const t = labels[locale];
   const move = (e: PointerEvent<HTMLSpanElement>) => {
@@ -314,7 +327,9 @@ export function Reveal({ locale, value, preview, onChange }: SceneProps) {
         <span key={layer} className={layer === "wire" ? s.wire : s.model}>
           {!missing.includes(layer) &&
             <Image src={`/lab/${layer}.webp`} fill unoptimized alt="" draggable={false}
-              loading={preview ? "lazy" : "eager"} onError={() => setMissing(prev => [...prev, layer])} />}
+              loading={preview ? "lazy" : "eager"} onLoad={layer === "control" ? () => setModelReady(true) : undefined}
+              onError={() => setMissing(prev => [...prev, layer])} />}
+          {layer === "control" && modelReady && !missing.includes(layer) && <PanelLettering />}
         </span>
       ))}
       {missing.length ? <span className={s.problem}>{t.static}</span> : <>
