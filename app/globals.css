@@ -384,6 +384,7 @@ button {
 
 .language .active {
   color: var(--ink);
+  font-weight: 500;
 }
 
 .language span {
@@ -728,10 +729,12 @@ button {
 
 .mobile-language {
   color: #888883;
+  font-size: 0.75rem;
 }
 
 .mobile-language .active {
   color: var(--paper);
+  font-weight: 500;
 }
 
 .mobile-language:active span:not(.active) {

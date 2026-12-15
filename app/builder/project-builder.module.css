@@ -50,7 +50,7 @@
 }
 .progress i[data-filled="true"]::before { transform: scaleX(1); }
 .controls { justify-self: end; gap: clamp(1rem, 2.8vw, 3.25rem); }
-.language { display: flex; gap: .55em; align-items: center; color: var(--muted); min-height: 44px; }
+.language { display: flex; gap: .55em; align-items: center; color: var(--muted); font-size: .75rem; min-height: 44px; }
 .language [aria-current=true] { color: var(--ink); font-weight: 500; }
 .close { display: grid; place-items: center; width: 46px; height: 46px; background: var(--active); color: var(--ink); }
 .close svg { fill: none; stroke: currentColor; stroke-width: 1.7; width: 1.5rem; }
