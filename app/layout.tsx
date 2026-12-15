@@ -7,6 +7,7 @@ import { SITE_ORIGIN } from "./site-config";
 import { FloatingTelegram } from "./floating-telegram";
 import { META_PIXEL_BOOTSTRAP, META_PIXEL_NOSCRIPT } from "./meta-pixel-config";
 import { MetaPixelPageViews } from "./meta-pixel";
+import { TabletViewportRecovery } from "./tablet-viewport-recovery";
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
@@ -51,6 +52,7 @@ gtag('config', 'AW-18530491505');`,
       <body className="antialiased">
         <noscript dangerouslySetInnerHTML={{ __html: META_PIXEL_NOSCRIPT }} />
         <MetaPixelPageViews />
+        <TabletViewportRecovery />
         <ScrollRestoration />
         {children}
         <SitePageEnd fallbackLocale={fallbackLocale} />

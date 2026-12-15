@@ -5439,14 +5439,15 @@ body:has(.featured-lightbox) [data-slot="dialog-overlay"] {
 
 /* Client-experience expansion. All rules are scoped away from the approved Hero. */
 .faq {
+  --faq-column-gap: 2rem;
   padding: 8.75rem 2.5rem;
   background: var(--paper);
 }
 
 .faq-header {
   display: grid;
-  grid-template-columns: 1fr 2fr;
-  gap: 2rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  column-gap: var(--faq-column-gap);
   align-items: start;
   margin-bottom: 5.5rem;
   padding-top: 0.8rem;
@@ -5467,6 +5468,12 @@ body:has(.featured-lightbox) [data-slot="dialog-overlay"] {
 .faq-list {
   margin-left: 33.333%;
   border-top: 1px solid var(--line);
+}
+
+@media (min-width: 761px) {
+  .faq > .faq-list {
+    margin-inline-start: calc((100% - var(--faq-column-gap)) / 3 + var(--faq-column-gap));
+  }
 }
 
 .faq-item {
