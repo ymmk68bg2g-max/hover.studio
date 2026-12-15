@@ -27,6 +27,7 @@ import { CapabilityStrategyDemo } from "./capability-strategy-demo";
 import { CapabilityDesignDemo } from "./capability-design-demo";
 import { CapabilityDevelopmentDemo } from "./capability-development-demo";
 import { UiArrow } from "./ui-arrow";
+import { ServiceBuilderEntry } from "./builder-entry";
 
 type Locale = "en" | "ua";
 
@@ -108,7 +109,6 @@ const content = {
     },
     services: {
       label: "07 / SERVICES",
-      note: "CLEAR SCOPES.\nDIRECT COLLABORATION.",
       details: "View service",
       disclaimer: "Final scope and estimate are confirmed after a short project discussion. International pricing is quoted separately.",
     },
@@ -194,7 +194,6 @@ const content = {
     },
     services: {
       label: "07 / ПОСЛУГИ",
-      note: "ЧІТКИЙ ОБСЯГ.\nПРЯМА СПІВПРАЦЯ.",
       details: "Детальніше",
       disclaimer: "Фінальний обсяг і кошторис підтверджуються після короткого обговорення проєкту. Для міжнародних проєктів ціна розраховується окремо.",
     },
@@ -541,7 +540,10 @@ export function HoverSite({ locale }: { locale: Locale }) {
         </section>
 
         <section id="services" className="services section-pad" data-scroll-region="services">
-          <SectionLabel side={t.services.note}>{t.services.label}</SectionLabel>
+          <div className="section-label reveal">
+            <span>{t.services.label}</span>
+            <ServiceBuilderEntry locale={locale} />
+          </div>
           <div className="service-list">
             {services.map((service) => {
               const isOpen = activeService === service.id;

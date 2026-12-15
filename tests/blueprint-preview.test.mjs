@@ -21,8 +21,8 @@ const byClass = (tree, name) => walk(tree, node => node.props?.className?.split(
 const text = node => Array.isArray(node) ? node.map(text).join("")
   : node && typeof node === "object" ? text(node.props?.children) : String(node ?? "");
 
-// Run the component's real state, effects and event handlers. Dialog is the only
-// UI dependency stubbed; its viewport ref is mounted only while the dialog opens.
+// Run the component's real state, effects and event handlers. Stand in for
+// the dialog and its decorative arrow, mounting the viewport only on open.
 function fixture(locale = "en") {
   const slots = [];
   const viewport = { scrollLeft: 0, scrollTop: 0 };
@@ -51,6 +51,7 @@ function fixture(locale = "en") {
     require(name) {
       if (name === "react") return hooks;
       if (name === "react/jsx-runtime") return { jsx, jsxs: jsx, Fragment: "fragment" };
+      if (name === "./ui-arrow") return { UiArrow: "ui-arrow" };
       if (name === "@/components/ui/dialog") return {
         Dialog: "dialog", DialogClose: "dialog-close", DialogContent: "dialog-content", DialogTitle: "dialog-title",
       };
@@ -132,6 +133,9 @@ test("enlarge opens the selected high resolution master with localized accessibl
     pages.forEach((page, i) => {
       p.select(i);
       assert.equal(p.sheet.props["aria-haspopup"], "dialog");
+      const enlarge = byClass(p.tree, "bp-preview-enlarge")[0];
+      assert.equal(enlarge.props["aria-hidden"], "true");
+      assert.equal(walk(enlarge, node => node.type === "ui-arrow").length, 1);
       assert.equal(p.sheet.props["aria-label"], `${locale === "ua" ? "Збільшити оригінальну сторінку" : "Enlarge original page"}: ${page[locale].title}`);
       p.open();
       assert.equal(p.tree.props.open, true);

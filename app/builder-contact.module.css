@@ -1,0 +1,118 @@
+.project {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.project > label {
+  min-width: 0;
+}
+
+.project .link {
+  position: absolute;
+  inset: 0.12rem 0 auto auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  min-height: 44px;
+  color: var(--paper);
+  font: 400 0.72rem/1.2 "IBM Plex Mono", monospace;
+  white-space: nowrap;
+  transition: color 160ms ease;
+}
+
+.link > :global(.ui-arrow),
+.options button > :global(.ui-arrow) {
+  color: var(--active);
+  font-size: 0.92rem;
+  transition: transform 180ms ease;
+}
+
+.short {
+  display: none;
+}
+
+@container (width < 15rem) {
+  .link .short { display: inline; }
+  .link .long { display: none; }
+}
+
+/* In the tightest two-column layout the unused cell alongside budget
+   sits directly below project type. Keep the existing row heights. */
+@media (min-width: 761px) {
+  @container (width < 13.5rem) {
+    .project .link { inset: 100% auto auto 0; }
+  }
+}
+
+.added {
+  float: right;
+  color: var(--paper);
+}
+
+.added::before {
+  content: "";
+  display: inline-block;
+  width: 0.36rem;
+  height: 0.36rem;
+  margin: 0 0.4rem 0.07rem 0;
+  border-radius: 50%;
+  background: var(--active);
+}
+
+.options {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.5rem;
+  padding-block: 0.35rem;
+  color: #bdbdb5;
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.options button,
+.options summary {
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--paper);
+  font: 400 0.8rem/1.45 "IBM Plex Mono", monospace;
+  text-align: left;
+  transition: color 160ms ease;
+}
+
+.options summary {
+  padding-block: 0.8rem;
+}
+
+.options p {
+  padding-block: 0.5rem;
+  white-space: pre-line;
+}
+
+.options details {
+  width: 100%;
+}
+
+@media (hover: hover) {
+  .project .link:hover,
+  .options button:hover,
+  .options summary:hover {
+    color: var(--active);
+  }
+
+  .link:hover > :global(.ui-arrow) { transform: translate(2px, -2px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project .link,
+  .link > :global(.ui-arrow),
+  .options button,
+  .options summary {
+    transition: none;
+  }
+
+  .link:hover > :global(.ui-arrow) { transform: none; }
+}

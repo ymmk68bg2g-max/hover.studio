@@ -23,6 +23,14 @@ type LanguagePosition = {
 
 let pendingLanguagePosition: LanguagePosition | null = null;
 
+// One return per visit. Only the live tab retains the position of the opener.
+type BuilderReturn = { path: string; selector: string; position?: number };
+let builderReturn: BuilderReturn | null = null;
+
+export function prepareBuilderReturn(path: string, selector: string, position?: number) {
+  builderReturn = path ? { path, selector, position } : null;
+}
+
 // Use flow coordinates so the reveal animation cannot move the scroll target.
 function flowTop(element: HTMLElement) {
   let top = 0;
@@ -190,6 +198,8 @@ export function ScrollRestoration() {
       || historyTraversalKey.current === storageKey();
     historyTraversalKey.current = null;
     // Capture before listeners can overwrite storage with hydration positions.
+    const arrival = builderReturn?.path === pathname ? builderReturn : null;
+    if (arrival) builderReturn = null;
     const savedPosition = isReload || isBackForward ? readSavedPosition(storageKey()) : null;
     const handoff = languageArrival.current?.target === window.location.href
       ? languageArrival.current : takeLanguagePosition();
@@ -213,11 +223,16 @@ export function ScrollRestoration() {
       if (save && storageKey() === restoreKey) persist();
     };
 
-    const restore = (saved: number | null = null, language: LanguagePosition | null = null) => {
+    const restore = (saved: number | null = null, language: LanguagePosition | null = null, opener: BuilderReturn | null = null) => {
       stopRestore(false);
       restoreKey = storageKey();
       const anchorId = decodedHash();
-      if (saved === null && language === null && !anchorId) return;
+      const targetNode = opener && document.querySelector<HTMLElement>(opener.selector);
+      if (targetNode) {
+        const focus = targetNode.getClientRects().length ? targetNode : document.querySelector<HTMLElement>(".wordmark");
+        focus?.focus({ preventScroll: true });
+      }
+      if (saved === null && language === null && !anchorId && !targetNode) return;
       restoring = true;
       document.documentElement.dataset.scrollRestoring = "";
       const started = window.performance.now();
@@ -239,7 +254,11 @@ export function ScrollRestoration() {
         }
         const anchor = saved === null && language === null ? document.getElementById(anchorId) : null;
         const headerHeight = document.querySelector<HTMLElement>("[data-site-header]")?.getBoundingClientRect().height ?? 0;
-        const target = saved ?? (language ? languagePosition(language) : anchor
+        const returnTop = targetNode && opener
+          ? opener.selector === ".menu-toggle" ? opener.position ?? saved ?? 0
+            : flowTop(targetNode) - (opener.position ?? headerHeight + SECTION_ANCHOR_GAP)
+          : null;
+        const target = returnTop ?? saved ?? (language ? languagePosition(language) : anchor
           ? anchorPosition(anchor, anchorId, headerHeight)
           : null);
         const geometry = `${target}:${headerHeight}:${document.documentElement.scrollHeight}:${window.innerHeight}`;
@@ -297,7 +316,7 @@ export function ScrollRestoration() {
     const onIntent = () => { if (restoring) stopRestore(); };
     const onVisibility = () => { if (document.visibilityState === "hidden") persist(); };
 
-    restore(savedPosition, savedPosition === null ? handoff : null);
+    restore(savedPosition, savedPosition === null ? handoff : null, arrival);
     window.addEventListener("scroll", persist, { passive: true });
     window.addEventListener("pagehide", persist);
     document.addEventListener("visibilitychange", onVisibility);

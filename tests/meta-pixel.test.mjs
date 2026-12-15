@@ -146,7 +146,7 @@ test("each committed UA/EN route and a later return visit counts once while hydr
   nav.render();
   nav.remount();
   assert.deepEqual(nav.events, initialCommands);
-  const routes = ["/ua/services/chatbots", "/en/services/chatbots", "/en", "/ua"];
+  const routes = ["/ua/services/chatbots", "/en/services/chatbots", "/en/project-builder", "/ua/project-builder", "/en", "/ua"];
   for (const [index, route] of routes.entries()) {
     nav.navigate(route);
     nav.render();
@@ -248,6 +248,7 @@ for (const locale of ["ua", "en"]) {
       "react/jsx-runtime": jsxRuntime,
       "./globals.css": {},
       "./scroll-restoration": { ScrollRestoration: () => null },
+      "./tablet-viewport-recovery": { TabletViewportRecovery: () => null },
       "./site-page-end": { SitePageEnd: () => null },
       "./request-locale": { getRequestLocale: async () => locale, getRequestIndexing: async () => ({ index: true }) },
       "./site-config": { SITE_ORIGIN: "https://byhover.studio" },

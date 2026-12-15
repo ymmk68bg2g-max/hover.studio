@@ -113,6 +113,9 @@ test("mounted form updates only the selected service when a CTA changes preselec
     "./contact-request": { CONTACT_REQUEST_TIMEOUT_MS: 1000, submitContactRequest: () => { throw new Error("Must not send"); } },
     "./google-ads-conversion": { reportContactConversion: () => { throw new Error("Must not track before delivery"); } },
     "./contact-turnstile": { ContactTurnstile: "turnstile" },
+    "./builder-entry": { BuilderEntry: "a", clearBuilderSession() {} },
+    "./builder-contact": loadModule("builder-contact.ts"),
+    "./builder-contact.module.css": { default: {} },
     "./contact-schema": schema,
   }, { process: { env: { NEXT_PUBLIC_TURNSTILE_SITE_KEY: "test-public-key" } } });
   function render(initialService, preselectionKey) {

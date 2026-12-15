@@ -1,27 +1,41 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import path from "node:path";
-import test, { after } from "node:test";
+import test from "node:test";
 import { fileURLToPath } from "node:url";
+import vm from "node:vm";
 
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { createServer } from "vite";
+import ts from "typescript";
 import postcss from "postcss";
 import tailwind from "@tailwindcss/postcss";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const vite = await createServer({
-  appType: "custom",
-  configFile: false,
-  root,
-  resolve: { alias: { "@": root } },
-  server: { middlewareMode: true },
-});
+const require = createRequire(import.meta.url);
+const modules = new Map();
+const compilerOptions = {
+  module: ts.ModuleKind.CommonJS,
+  target: ts.ScriptTarget.ES2022,
+  jsx: ts.JsxEmit.ReactJSX,
+  esModuleInterop: true,
+};
 
-after(async () => {
-  await vite.close();
-});
+// Render the real catalog components using the same TypeScript compiler as
+// the other component tests. Resolve the site's @/ alias for nested imports.
+function loadModule(name) {
+  if (!name.startsWith("@/")) return require(name);
+  if (modules.has(name)) return modules.get(name);
+  const base = path.join(root, name.slice(2));
+  const fileName = ts.sys.fileExists(base + ".tsx") ? base + ".tsx" : base + ".ts";
+  const { outputText } = ts.transpileModule(readFileSync(fileName, "utf8"), { compilerOptions, fileName });
+  const exports = {};
+  modules.set(name, exports);
+  vm.runInNewContext(outputText, { exports, require: loadModule }, { filename: fileName });
+  return exports;
+}
 
 async function readCssTree(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
@@ -38,7 +52,7 @@ async function readCssTree(directory) {
 }
 
 test("emits the catalog's animation and scrolling utilities", async () => {
-  const productionCss = await readCssTree(path.join(root, "dist"));
+  const productionCss = await readCssTree(path.join(root, ".next", "static"));
   assert.match(productionCss, /--tw-enter-opacity/);
   assert.match(productionCss, /prefers-reduced-motion:\s*reduce/);
 
@@ -60,8 +74,8 @@ test("emits the catalog's animation and scrolling utilities", async () => {
   assert.match(css, /prefers-reduced-motion:\s*reduce/);
 });
 
-test("forwards progress semantics to the primitive", async () => {
-  const { Progress } = await vite.ssrLoadModule("/components/ui/progress.tsx");
+test("forwards progress semantics to the primitive", () => {
+  const { Progress } = loadModule("@/components/ui/progress");
   const html = renderToStaticMarkup(React.createElement(Progress, { value: 37 }));
 
   assert.match(html, /aria-valuenow="37"/);
@@ -69,8 +83,8 @@ test("forwards progress semantics to the primitive", async () => {
   assert.match(html, /data-state="loading"/);
 });
 
-test("emits chart themes for the starter's media dark mode", async () => {
-  const { ChartStyle } = await vite.ssrLoadModule("/components/ui/chart.tsx");
+test("emits chart themes for the starter's media dark mode", () => {
+  const { ChartStyle } = loadModule("@/components/ui/chart");
   const html = renderToStaticMarkup(
     React.createElement(ChartStyle, {
       id: "contract",
@@ -85,10 +99,8 @@ test("emits chart themes for the starter's media dark mode", async () => {
   assert.doesNotMatch(html, /\.dark/);
 });
 
-test("renders sidebar skeletons deterministically", async () => {
-  const { SidebarMenuSkeleton } = await vite.ssrLoadModule(
-    "/components/ui/sidebar.tsx",
-  );
+test("renders sidebar skeletons deterministically", () => {
+  const { SidebarMenuSkeleton } = loadModule("@/components/ui/sidebar");
   const first = renderToStaticMarkup(React.createElement(SidebarMenuSkeleton));
   const second = renderToStaticMarkup(React.createElement(SidebarMenuSkeleton));
 

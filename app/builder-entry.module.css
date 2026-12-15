@@ -1,0 +1,61 @@
+.services, .menu {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: .5em;
+  white-space: nowrap;
+  width: fit-content;
+}
+.services {
+  color: var(--ink);
+  line-height: inherit;
+}
+.services strong { font-weight: 500; }
+.services .question {
+  color: var(--shell-meta-light);
+  margin-right: .7em;
+}
+.services::before {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  height: max(100%, 44px);
+  transform: translateY(-50%);
+}
+.menu {
+  color: var(--paper);
+  font: 400 clamp(1.125rem, 3vw, 1.5rem)/1.25 "Inter Tight", sans-serif;
+  letter-spacing: -.025em;
+  min-height: 44px;
+  align-items: center;
+  opacity: 0;
+  transition: opacity 180ms ease;
+}
+:global(.mobile-menu.is-open) .menu { opacity: 1; transition-delay: 300ms; }
+.services[data-builder-entry] :global(.ui-arrow):last-child, .menu :global(.ui-arrow) {
+  display: inline-grid;
+  color: var(--active);
+  max-width: none;
+  align-self: flex-start;
+  height: 1.45em;
+  width: 1.25em;
+  transition: transform 180ms cubic-bezier(.22,1,.36,1);
+}
+.menu :global(.ui-arrow) { align-self: center; }
+.services:focus-visible, .menu:focus-visible { outline: 2px solid var(--active); outline-offset: 5px; }
+@media (hover:hover) {
+  .services:hover :global(.ui-arrow), .menu:hover :global(.ui-arrow) { transform: translate(2px,-2px); }
+}
+@media (max-width:760px) {
+  /* The previous caption occupied two lines here. Keep the section rhythm. */
+  .services { min-height: 2lh; }
+}
+@media (max-width:570px) {
+  .services .question { display: none; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .menu, .services[data-builder-entry] :global(.ui-arrow), .menu :global(.ui-arrow) {
+    transition: none;
+    transform: none;
+  }
+}

@@ -72,6 +72,9 @@ export function SitePageEnd({ fallbackLocale }: { fallbackLocale: SiteLocale }) 
     return () => observer.disconnect();
   }, [pathname, locale]);
 
+  if (hasLocale && parts.length === 2 && parts[1] === "project-builder") return null;
+  const showBuilder = pageKind === "home" || (isServiceSlug(routeService)
+    && routeService !== "website-care" && routeService !== "chatbots");
   return (
     <div className="site-page-end" lang={locale === "ua" ? "uk" : "en"} data-site-page-end>
       <section id="contact" className="contact section-pad" ref={contactRef} aria-labelledby="contact-title" data-scroll-region="contact">
@@ -85,8 +88,8 @@ export function SitePageEnd({ fallbackLocale }: { fallbackLocale: SiteLocale }) 
               <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
             </div>
           </div>
-          <div className="contact-form-wrap reveal">
-            <ContactForm key={locale} locale={locale} initialService={initialService} preselectionKey={`${pathname}?${searchParams.toString()}`} />
+          <div className="contact-form-wrap reveal" tabIndex={-1}>
+            <ContactForm key={locale} locale={locale} initialService={initialService} showBuilder={showBuilder} preselectionKey={`${pathname}?${searchParams.toString()}`} />
           </div>
         </div>
       </section>

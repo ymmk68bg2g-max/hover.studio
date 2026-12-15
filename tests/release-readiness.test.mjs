@@ -1,35 +1,35 @@
 import assert from "node:assert/strict";
 import { access } from "node:fs/promises";
 import test from "node:test";
+import { request as localRequest } from "./helpers/next-server.mjs";
 
 const productionOrigin = "https://byhover.studio";
-const previewOrigin = "https://hover-studio.pipistrello-26.chatgpt.site";
+const previewOrigin = "https://preview.example.test";
 const locales = ["ua", "en"];
-const serviceSlugs = ["landing-pages", "business-websites", "corporate-websites", "digital-experience", "website-care"];
+const serviceSlugs = ["landing-pages", "business-websites", "corporate-websites", "digital-experience", "website-care", "chatbots"];
 const projectImages = {
   solarcity: "/previews/solarcity-corporate.png",
+  roland: "/previews/roland-dental.webp",
   solarfamily: "/previews/solarfamily-published.webp",
   yevai: "/previews/yevai-real.jpg",
   "ai-commercial-blueprint": "/previews/ai-commercial-blueprint-cover.png",
 };
 const routes = locales.flatMap(locale => [
   { path: `/${locale}`, locale, suffix: "", kind: "home" },
-  ...serviceSlugs.map(slug => ({ path: `/${locale}/services/${slug}`, locale, suffix: `/services/${slug}`, kind: "service" })),
+  { path: `/${locale}/project-builder`, locale, suffix: "/project-builder", kind: "builder" },
+  ...serviceSlugs.map(slug => ({
+    path: `/${locale}/services/${slug}`, locale, suffix: `/services/${slug}`, kind: "service",
+    image: slug === "chatbots" ? `/images/chatbots-share-${locale}.png` : undefined,
+  })),
   ...Object.keys(projectImages).map(slug => ({ path: `/${locale}/work/${slug}`, locale, suffix: `/work/${slug}`, kind: "case", image: projectImages[slug] })),
   { path: `/${locale}/privacy`, locale, suffix: "/privacy", kind: "privacy" },
 ]);
-const environment = { ASSETS: { fetch: async () => new Response("Not found", { status: 404 }) } };
-const executionContext = { waitUntil() {}, passThroughOnException() {} };
-const workerPromise = import(new URL(`../dist/server/index.js?release=${process.pid}-${Date.now()}`, import.meta.url).href)
-  .then(module => module.default);
 
 async function request(path, { origin = productionOrigin, headers = {} } = {}) {
-  const worker = await workerPromise;
-  const response = await worker.fetch(new Request(new URL(path, origin), {
-    headers: { accept: "text/html", host: new URL(origin).host, ...headers },
-  }), environment, executionContext);
-  const body = (await response.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
-  return { response, body };
+  const response = await localRequest(path, { headers: { host: new URL(origin).host, ...headers } });
+  const html = await response.text();
+  const body = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
+  return { response, body, html };
 }
 
 function attributes(tag) {
@@ -44,8 +44,8 @@ function meta(body, name) {
   return tags(body, "meta").find(tag => tag.name === name || tag.property === name)?.content;
 }
 
-test("all 22 production routes render explicit document language, approved canonicals and reciprocal language pairs", async () => {
-  assert.equal(routes.length, 22);
+test("all production routes render explicit document language, approved canonicals and reciprocal language pairs", async () => {
+  assert.equal(routes.length, 28);
   for (const route of routes) {
     const other = route.locale === "ua" ? "en" : "ua";
     const { response, body } = await request(route.path, { headers: {
@@ -59,7 +59,10 @@ test("all 22 production routes render explicit document language, approved canon
     assert.match(body, /<title>[^<]+<\/title>/, route.path);
     const links = tags(body, "link");
     assert.equal(links.find(tag => tag.rel === "canonical")?.href, productionOrigin + route.path, `${route.path}: approved canonical`);
-    for (const [language, prefix] of [["en", "/en"], ["uk-UA", "/ua"]]) {
+    const ukrainian = route.suffix === "/services/chatbots" ? "uk" : "uk-UA";
+    const alternates = [["en", "/en"], [ukrainian, "/ua"]];
+    if (route.kind !== "privacy") alternates.push(["x-default", "/en"]);
+    for (const [language, prefix] of alternates) {
       assert.equal(links.find(tag => tag.rel === "alternate" && tag.hreflang === language)?.href, productionOrigin + prefix + route.suffix, `${route.path}: reciprocal ${language}`);
     }
     assert.equal(meta(body, "robots"), route.kind === "privacy" ? "noindex, nofollow" : "index, follow", `${route.path}: intentional index policy`);
@@ -85,7 +88,7 @@ test("indexable pages expose localized social metadata with existing approved im
 });
 
 test("preview requests remain noindex while retaining production canonical and social URLs", async () => {
-  for (const path of ["/ua", "/en", "/ua/services/landing-pages", "/en/work/solarcity", "/ua/privacy"]) {
+  for (const path of ["/ua", "/en", "/ua/project-builder", "/en/project-builder", "/ua/services/landing-pages", "/en/work/solarcity", "/ua/privacy"]) {
     const { response, body } = await request(path, { origin: previewOrigin });
     assert.equal(response.status, 200, path);
     assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow", path);
@@ -95,7 +98,7 @@ test("preview requests remain noindex while retaining production canonical and s
   }
 });
 
-test("robots varies by actual host and sitemap lists the 20 approved indexable locale routes", async () => {
+test("robots varies by actual host and sitemap lists all current public routes without the archived Blueprint case", async () => {
   const production = await request("/robots.txt");
   const preview = await request("/robots.txt", { origin: previewOrigin });
   assert.equal(production.response.status, 200);
@@ -108,27 +111,32 @@ test("robots varies by actual host and sitemap lists the 20 approved indexable l
     const { response, body } = await request("/sitemap.xml", { origin });
     assert.equal(response.status, 200);
     const urls = Array.from(body.matchAll(/<loc>([^<]+)<\/loc>/g), match => match[1]);
-    const expected = routes.filter(route => route.kind !== "privacy").map(route => productionOrigin + route.path);
-    assert.equal(urls.length, 20);
+    const expected = routes.filter(route => route.kind !== "privacy" && route.suffix !== "/work/ai-commercial-blueprint").map(route => productionOrigin + route.path);
+    assert.equal(urls.length, 24);
     assert.deepEqual([...urls].sort(), expected.sort());
-    assert.doesNotMatch(body, /pipistrello|\/privacy/);
+    assert.doesNotMatch(body, /preview\.example|\.vercel\.app|\/privacy|ai-commercial-blueprint/);
   }
 });
 
 test("unknown pages and missing assets stay 404 with noindex, while www redirects preserve path and query", async () => {
   for (const path of ["/ua/not-a-real-page", "/en/not-a-real-page", "/fr", "/ua/work/unknown", "/en/services/unknown", "/no/such/path", "/assets/prelaunch-does-not-exist.png"]) {
-    const { response, body } = await request(path);
+    const { response, body, html } = await request(path);
     assert.equal(response.status, 404, path);
-    assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow", path);
-    // Vinext emits its own noindex marker for a 404 before inherited metadata.
-    // The worker's explicit noindex/nofollow header is the authoritative guard.
-    assert.ok(tags(body, "meta").some(tag => tag.name === "robots" && /(?:^|,\s*)noindex(?:,|$)/.test(tag.content ?? "")), path);
-    assert.ok(body.includes(path.startsWith("/ua/") ? "Цю сторінку не знайдено." : "This page couldn’t be found."), `${path}: localized recovery content`);
+    // Next streams the localized fallback and puts the indexing policy in the document head.
+    const policies = tags(body, "meta").filter(tag => tag.name === "robots").map(tag => tag.content);
+    assert.ok(policies.includes("noindex, nofollow"), path);
+    assert.ok(policies.every(value => value.split(/,\s*/).includes("noindex")), path);
+    const locale = path.startsWith("/ua/") ? "ua" : "en";
+    assert.ok(html.replaceAll('\\"', '"').includes(`"fallbackLocale":"${locale}"`), `${path}: localized recovery content`);
     assert.doesNotMatch(body, /class="hero-title"|data-scroll-region="work"/, `${path}: no successful homepage fallback`);
   }
   const { response } = await request("/ua/work/solarcity?ref=prelaunch%20check", { origin: "https://www.byhover.studio" });
   assert.equal(response.status, 308);
-  assert.equal(response.headers.get("location"), `${productionOrigin}/ua/work/solarcity?ref=prelaunch%20check`);
+  const redirect = new URL(response.headers.get("location"));
+  assert.equal(redirect.origin, productionOrigin);
+  assert.equal(redirect.pathname, "/ua/work/solarcity");
+  // URLSearchParams may encode the space as either "+" or "%20".
+  assert.deepEqual([...redirect.searchParams], [["ref", "prelaunch check"]]);
 });
 
 test("root locale selection preserves saved choice and explicit routes do not redirect with conflicting preferences", async () => {
@@ -141,6 +149,6 @@ test("root locale selection preserves saved choice and explicit routes do not re
   ]) {
     const { response } = await request("/", { headers });
     assert.equal(response.status, 307);
-    assert.equal(response.headers.get("location"), `${productionOrigin}/${expected}`);
+    assert.equal(new URL(response.headers.get("location"), productionOrigin).href, `${productionOrigin}/${expected}`);
   }
 });

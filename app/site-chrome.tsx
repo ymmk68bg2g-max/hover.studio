@@ -1,6 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { MenuBuilderEntry } from "./builder-entry";
+import { hasBuilderDraft, saveBuilderDraft } from "./builder-contact";
 import { flushSync } from "react-dom";
 import {
   useCallback,
@@ -132,6 +135,7 @@ function LanguageLink({ href, locale, beforeNavigate, children, ...props }: {
   hrefLang?: string;
   "aria-label"?: string;
 }) {
+  const router = useRouter();
   return <a {...props} href={href} data-language-switch onClick={event => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     beforeNavigate?.();
@@ -139,7 +143,12 @@ function LanguageLink({ href, locale, beforeNavigate, children, ...props }: {
     if (!target) return;
     event.preventDefault();
     try { localStorage.setItem("hover_locale", locale); } catch { /* Navigation works without storage. */ }
-    // A fresh document applies the selected language and its saved scroll context together.
+    // Keep personal drafts in memory when changing language after a handoff.
+    if (hasBuilderDraft()) {
+      saveBuilderDraft();
+      router.push(target, { scroll: false });
+      return;
+    }
     window.location.assign(target);
   }}>{children}</a>;
 }
@@ -458,6 +467,7 @@ export function SiteHeader({ locale, pageKind, languageHref }: SiteChromeProps) 
             );
           })}
         </nav>
+        <MenuBuilderEntry locale={locale} closeMenu={closeForNavigation} />
         {pageKind !== "home" ? (
           <a
             className={`mobile-context-action ${mobileTap === mobileActionHref ? "is-pressed" : ""}`}

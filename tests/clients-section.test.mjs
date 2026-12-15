@@ -600,6 +600,7 @@ for (const locale of ["ua", "en"]) {
       "./services": { getServices: () => [], getServiceHref: (_locale, slug) => `/${locale}/services/${slug}` },
       "./price-text": { PriceText: noContent },
       "./site-chrome": { SiteHeader: noContent },
+      "./builder-entry": { ServiceBuilderEntry: noContent },
       "./clients-section": clientsModule,
       "./client-data": data,
       "./ui-arrow": loadModule("ui-arrow.tsx", { "react/jsx-runtime": jsxRuntime }),

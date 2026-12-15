@@ -39,6 +39,7 @@ export function FloatingTelegram({ fallbackLocale }: { fallbackLocale: SiteLocal
     return () => observer.disconnect();
   }, [pathname]);
 
+  if (/^\/(ua|en)\/project-builder\/?$/.test(pathname)) return null;
   return (
     <a
       ref={linkRef}

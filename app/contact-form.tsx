@@ -18,6 +18,16 @@ import {
 } from "./contact-schema";
 import { getServices, type ServiceLocale, type ServiceSlug } from "./services";
 import { ActionButtonArrow, UiArrow } from "./ui-arrow";
+import { BuilderEntry, clearBuilderSession } from "./builder-entry";
+import {
+  addBrief,
+  bindBuilderForm,
+  discardBuilderDraft,
+  takeBuilderDraft,
+  withoutBrief,
+  type Assistance,
+} from "./builder-contact";
+import styles from "./builder-contact.module.css";
 
 type FormStatus = "idle" | "loading" | "success" | "validation" | "server" | "network" | "timeout" | "verification" | "rate-limit";
 
@@ -26,6 +36,14 @@ const copy = {
     fields: { name: "NAME", email: "EMAIL", company: "COMPANY", serviceId: "PROJECT TYPE", budgetId: "BUDGET", message: "MESSAGE" },
     select: "SELECT",
     notSureService: "Not sure yet",
+    choose: "Help me choose",
+    compact: "Help me choose",
+    added: "Answers added",
+    use: "Use",
+    add: "Add my answers",
+    review: "Review updated answers",
+    tooLong: "There isn’t enough space for the full brief. Shorten your message or copy the parts you need.",
+    linkHint: "You can include a link to your existing website.",
     budgets: ["$850–$1,350", "$1,350–$1,950", "$1,950–$3,650", "$3,650+", "Not sure yet"],
     send: "SEND",
     sending: "Sending…",
@@ -50,6 +68,14 @@ const copy = {
     fields: { name: "ІМ’Я", email: "EMAIL", company: "КОМПАНІЯ", serviceId: "ТИП ПРОЄКТУ", budgetId: "БЮДЖЕТ", message: "ПОВІДОМЛЕННЯ" },
     select: "ОБЕРІТЬ",
     notSureService: "Потрібна консультація",
+    choose: "Допоможіть обрати",
+    compact: "Підібрати",
+    added: "Відповіді додано",
+    use: "Обрати",
+    add: "Додати відповіді",
+    review: "Переглянути оновлені відповіді",
+    tooLong: "Бриф не вміщується. Скоротіть повідомлення або скопіюйте потрібні фрагменти.",
+    linkHint: "Можете додати посилання на ваш сайт.",
     budgets: ["35–55 ТИС. ГРН", "55–80 ТИС. ГРН", "80–150 ТИС. ГРН", "150 ТИС.+ ГРН", "Ще не визначився"],
     send: "НАДІСЛАТИ",
     sending: "Надсилаємо…",
@@ -72,17 +98,76 @@ const copy = {
   },
 } as const;
 
-export function ContactForm({ locale, initialService, preselectionKey }: { locale: ServiceLocale; initialService?: ServiceSlug; preselectionKey?: string }) {
+export function ContactForm({ locale, initialService, preselectionKey, showBuilder }: {
+  locale: ServiceLocale; initialService?: ServiceSlug; preselectionKey?: string; showBuilder?: boolean;
+}) {
   const t = copy[locale];
   const services = getServices(locale);
   const turnstileConfigured = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim());
   const [status, setStatus] = useState<FormStatus>("idle");
-  const [selection, setSelection] = useState({ requested: initialService, context: preselectionKey, value: initialService ?? "" });
+  const [selection, setSelection] = useState({ requested: initialService, context: preselectionKey, value: initialService ?? "", manual: false });
+  const [assistance, setAssistance] = useState<Assistance>();
+  const textarea = useRef<HTMLTextAreaElement>(null);
+  const firstMount = useRef(true);
+  const bindForm = useCallback((form: HTMLFormElement | null) => {
+    if (!form || !textarea.current) return;
+    if (firstMount.current) {
+      firstMount.current = false;
+      const draft = takeBuilderDraft(locale, textarea.current.maxLength);
+      if (draft) {
+        for (const field of ["name", "email", "company", "budgetId", "message"] as const) {
+          const control = form.elements.namedItem(field) as HTMLInputElement;
+          control.value = draft[field];
+        }
+        setSelection(current => ({ ...current, value: draft.serviceId || initialService || "", manual: draft.manual }));
+        setAssistance(draft.assistance);
+      }
+    }
+    return bindBuilderForm(form, selection.manual, assistance);
+  }, [assistance, initialService, locale, selection.manual, setSelection, setAssistance]);
+
+  // An ordinary service CTA starts a different context. Preserve the visitor's
+  // own text even if they appended it to the automatically inserted answers.
+  const lastBrief = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const field = textarea.current;
+    if (field && !assistance && lastBrief.current) field.value = withoutBrief(field.value, lastBrief.current);
+    lastBrief.current = assistance?.inserted;
+  }, [assistance]);
   // A service CTA may update the shared, already mounted form. Only its service changes.
   if (selection.requested !== initialService || selection.context !== preselectionKey) {
-    setSelection({ requested: initialService, context: preselectionKey, value: initialService ?? selection.value });
+    setSelection({
+      requested: initialService, context: preselectionKey,
+      value: initialService ?? (assistance?.result && !selection.manual ? "" : selection.value),
+      manual: !initialService && selection.manual,
+    });
+    if (assistance) setAssistance(undefined);
   }
   const serviceId = selection.value;
+  const result = assistance?.result;
+  const conflictingType = result && serviceId !== result.serviceId;
+  const suggestedLabel = services.find(service => service.id === result?.serviceId)?.formLabel ?? t.notSureService;
+  const resetBuilder = () => {
+    discardBuilderDraft();
+    clearBuilderSession();
+    if (assistance) {
+      setAssistance(undefined);
+      setSelection({ requested: initialService, context: preselectionKey, value: initialService ?? "", manual: false });
+    }
+  };
+  const insertAnswers = () => {
+    const field = textarea.current;
+    if (!result || !field) return;
+    const brief = result.brief[locale];
+    const next = addBrief(field.value, brief, field.maxLength);
+    if (next === null) {
+      setAssistance({ ...assistance, tooLong: true });
+      return;
+    }
+    field.value = next;
+    setAssistance({ result, inserted: brief });
+    field.focus();
+  };
   const [errors, setErrors] = useState<Partial<Record<ContactField, string>>>({});
   const statusRef = useRef<HTMLDivElement>(null);
   const submissionState = useRef<"idle" | "pending" | "succeeded">("idle");
@@ -236,6 +321,7 @@ export function ContactForm({ locale, initialService, preselectionKey }: { local
       if (responseStatus >= 200 && responseStatus < 300 && result?.ok === true) {
         submissionState.current = "succeeded";
         setStatus("success");
+        resetBuilder();
         reportContactConversion();
         return;
       }
@@ -260,6 +346,7 @@ export function ContactForm({ locale, initialService, preselectionKey }: { local
           submissionState.current = "idle";
           submissionIdentity.current = null;
           turnstileToken.current = null;
+          resetBuilder();
           setTurnstileResetKey(value => value + 1);
           setStatus("idle");
         }}>{t.reset}{" "}<UiArrow /></button>
@@ -277,7 +364,7 @@ export function ContactForm({ locale, initialService, preselectionKey }: { local
     : "";
 
   return (
-    <form className="contact-form" onSubmit={submit} noValidate>
+    <form ref={bindForm} className="contact-form" onSubmit={submit} noValidate>
       <label>
         <span>{t.fields.name} <i aria-hidden="true">*</i></span>
         <input name="name" autoComplete="name" maxLength={120} required {...fieldProps("name")} />
@@ -293,15 +380,23 @@ export function ContactForm({ locale, initialService, preselectionKey }: { local
         <input name="company" autoComplete="organization" maxLength={160} {...fieldProps("company")} />
         {fieldError("company") && <small id={`contact-${locale}-company-error`}>{fieldError("company")}</small>}
       </label>
-      <label>
-        <span>{t.fields.serviceId} <i aria-hidden="true">*</i></span>
-        <NativeSelect name="serviceId" required value={serviceId} onChange={(event) => setSelection({ requested: initialService, context: preselectionKey, value: event.target.value })} {...fieldProps("serviceId")}>
-          <NativeSelectOption value="" disabled>{t.select}</NativeSelectOption>
-          {services.map((service) => <NativeSelectOption value={service.id} key={service.id}>{service.formLabel}</NativeSelectOption>)}
-          <NativeSelectOption value="not-sure">{t.notSureService}</NativeSelectOption>
-        </NativeSelect>
-        {fieldError("serviceId") && <small id={`contact-${locale}-serviceId-error`}>{fieldError("serviceId")}</small>}
-      </label>
+      <div className={styles.project}>
+        <label>
+          <span>{t.fields.serviceId} <i aria-hidden="true">*</i></span>
+          <NativeSelect name="serviceId" required value={serviceId} onChange={event => setSelection({ ...selection, value: event.target.value, manual: true })} {...fieldProps("serviceId")}>
+            <NativeSelectOption value="" disabled>{t.select}</NativeSelectOption>
+            {services.map((service) => <NativeSelectOption value={service.id} key={service.id}>{service.formLabel}</NativeSelectOption>)}
+            <NativeSelectOption value="not-sure">{t.notSureService}</NativeSelectOption>
+          </NativeSelect>
+          {fieldError("serviceId") && <small id={`contact-${locale}-serviceId-error`}>{fieldError("serviceId")}</small>}
+        </label>
+        {showBuilder && status !== "loading" && (
+          <BuilderEntry locale={locale} source="form" className={styles.link} label={t.choose}>
+            <span className={styles.long}>{t.choose}</span><span className={styles.short}>{t.compact}</span>
+            <UiArrow />
+          </BuilderEntry>
+        )}
+      </div>
       <label>
         <span>{t.fields.budgetId} <i aria-hidden="true">*</i></span>
         <NativeSelect name="budgetId" required defaultValue="" {...fieldProps("budgetId")}>
@@ -310,9 +405,33 @@ export function ContactForm({ locale, initialService, preselectionKey }: { local
         </NativeSelect>
         {fieldError("budgetId") && <small id={`contact-${locale}-budgetId-error`}>{fieldError("budgetId")}</small>}
       </label>
+      {result && (conflictingType || !assistance.inserted || assistance.review || assistance.tooLong || result.redesign) && (
+        <div className={styles.options}>
+          {conflictingType && <button type="button" onClick={() => setSelection({ ...selection, value: result.serviceId, manual: false })}>
+            {t.use} {locale === "ua" ? `«${suggestedLabel}»` : `“${suggestedLabel}”`} <UiArrow direction="up" />
+          </button>}
+          {!assistance.inserted && <button type="button" onClick={insertAnswers}>
+            {t.add} <UiArrow direction="down" />
+          </button>}
+          {result.redesign && <p>{t.linkHint}</p>}
+          {assistance.tooLong && <p role="status">{t.tooLong}</p>}
+          {(assistance.review || assistance.tooLong) && <details>
+            <summary>{t.review}</summary>
+            <p>{result.brief[locale]}</p>
+          </details>}
+        </div>
+      )}
       <label className="full">
-        <span>{t.fields.message} <i aria-hidden="true">*</i></span>
-        <textarea name="message" rows={3} maxLength={4000} required {...fieldProps("message")} />
+        <span><span id={`contact-${locale}-message-label`}>{t.fields.message} <i aria-hidden="true">*</i></span>
+          {assistance?.inserted && !assistance.review && !assistance.tooLong && (
+            <span className={styles.added} role="status">{t.added}</span>
+          )}
+        </span>
+        <textarea ref={textarea} aria-labelledby={`contact-${locale}-message-label`} name="message" rows={3} maxLength={4000}
+          onChange={event => {
+            if (result && !event.currentTarget.value) setAssistance({ result });
+          }}
+          required {...fieldProps("message")} />
         {fieldError("message") && <small id={`contact-${locale}-message-error`}>{fieldError("message")}</small>}
       </label>
       <label className="contact-honeypot" aria-hidden="true">

@@ -73,6 +73,9 @@ function createForm({ locale = "ua", serviceId = "chatbots", responses = [], tra
     "./client-experience-config": { contactIntegrationStatus: "connected", privacyPublicationStatus: "published" },
     "./contact-settings": { contactEmail: "test@example.com" }, "./ui-arrow": { UiArrow: "svg-arrow" },
     "./contact-turnstile": { ContactTurnstile: "turnstile" }, "./contact-request": request,
+    "./builder-entry": { BuilderEntry: "a", clearBuilderSession() {} },
+    "./builder-contact": loadModule("builder-contact.ts"),
+    "./builder-contact.module.css": { default: {} },
     "./contact-schema": schema, "./services": services, "./google-ads-conversion": conversion,
   }, globals);
   function render() {

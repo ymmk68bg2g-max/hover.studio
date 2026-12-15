@@ -576,6 +576,7 @@ test("desktop click, focus and hover select all four localized demos and mobile 
       "./services": { getServices: () => [] },
       "./price-text": { PriceText: "price-text" },
       "./site-chrome": { SiteHeader: "site-header" },
+      "./builder-entry": { ServiceBuilderEntry: "service-builder-entry" },
       "./clients-section": { ClientsSection: "clients-section" },
       "./client-data": { getClientsContent: () => ({ clients: [], testimonials: [] }) },
       "./ui-arrow": { UiArrow: "ui-arrow" },

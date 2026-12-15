@@ -4,19 +4,23 @@ import vm from "node:vm";
 import test from "node:test";
 import ts from "typescript";
 
-const source = ts.transpileModule(
-  readFileSync(new URL("../app/site-chrome.tsx", import.meta.url), "utf8"),
+const compile = name => ts.transpileModule(
+  readFileSync(new URL(`../app/${name}.tsx`, import.meta.url), "utf8"),
   { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } },
 ).outputText;
+const source = compile("site-chrome");
+const telegramSource = compile("telegram-link");
 
-function controls({ locale = "ua", href = "/en/work/yevai", prepared = "/en/work/yevai?view=details#contact", blockedStorage = false } = {}) {
+function controls({ locale = "ua", href = "/en/work/yevai", prepared = "/en/work/yevai?view=details#contact", blockedStorage = false, draft = false } = {}) {
   const calls = [];
   const states = [];
   let stateIndex = 0;
   const exports = {};
-  const jsx = (type, props) => ({ type, props });
+  const telegram = {};
+  const jsx = (type, props) => type === telegram.TelegramLink ? type(props) : { type, props };
   const context = vm.createContext({
     exports,
+    window: { location: { assign: target => calls.push(["assign", target]) } },
     localStorage: {
       setItem(key, value) {
         calls.push(["storage", key, value]);
@@ -44,6 +48,13 @@ function controls({ locale = "ua", href = "/en/work/yevai", prepared = "/en/work
       }) };
       if (name === "./client-experience-config") return { privacyPublicationStatus: "published" };
       if (name === "./wordmark") return { Wordmark: "wordmark" };
+      if (name === "./ui-arrow") return { UiArrow: "ui-arrow" };
+      if (name === "./telegram-link") return telegram;
+      if (name === "./builder-entry") return { MenuBuilderEntry: "menu-builder-entry" };
+      if (name === "./builder-contact") return {
+        hasBuilderDraft: () => draft,
+        saveBuilderDraft: () => calls.push(["save-draft"]),
+      };
       if (name === "./scroll-restoration") return {
         navigateToAnchor: () => { throw new Error("Language controls must not use anchor navigation"); },
         prepareLanguageNavigation: target => {
@@ -54,6 +65,7 @@ function controls({ locale = "ua", href = "/en/work/yevai", prepared = "/en/work
       throw new Error(`Unexpected import: ${name}`);
     },
   });
+  vm.runInNewContext(telegramSource, { exports: telegram, require: context.require });
   vm.runInContext(source, context);
   const props = { locale, pageKind: "project", languageHref: href };
   const header = exports.SiteHeader(props);
@@ -94,8 +106,10 @@ for (const locale of ["ua", "en"]) {
     const social = p.walk(p.footer, node => node.type === "nav" && node.props?.["aria-label"] === (locale === "ua" ? "Соціальні посилання" : "Social links"))[0];
     const links = p.walk(social, node => node.type === "a");
     assert.equal(links.length, 1);
-    assert.equal(links[0].props.href, "https://www.upwork.com/freelancers/~0156b684b62004c2df");
-    assert.equal(links[0].props.children, "UPWORK");
+    assert.equal(links[0].props.href, "https://t.me/hoverstudiobot");
+    const name = p.walk(links[0], node => node.props?.className === "telegram-link__label")[0];
+    assert.equal(name.props.children, "Telegram");
+    assert.doesNotMatch(JSON.stringify(p.footer), /upwork/i);
   });
 
   test(`${locale}: header, mobile menu, and footer share language navigation without router scrolling`, () => {
@@ -105,8 +119,26 @@ for (const locale of ["ua", "en"]) {
     assert.deepEqual(p.links.map(link => link.props.className), ["language", "mobile-language", "footer-link"]);
     for (const link of p.links) {
       assert.equal(link.props.href, `/${other}/work/yevai`);
-      assert.equal(link.props.scroll, false);
+      assert.equal(link.type, "a");
+      assert.equal(link.props.hrefLang, other === "ua" ? "uk-UA" : "en");
       assert.equal(link.props["data-language-switch"], true);
+    }
+  });
+
+  test(`${locale}: all three language controls preserve a Builder draft and suppress router scrolling`, () => {
+    const other = locale === "ua" ? "en" : "ua";
+    const href = `/${other}/work/yevai`;
+    const prepared = href + "?view=details#contact";
+    const p = controls({ locale, href, prepared, draft: true });
+    for (const link of p.links) {
+      p.clearCalls();
+      const event = click();
+      link.props.onClick(event);
+      assert.equal(event.defaultPrevented, true);
+      assert.deepEqual(p.calls.slice(-3), [
+        ["storage", "hover_locale", other], ["save-draft"], ["push", prepared, false],
+      ]);
+      assert.ok(!p.calls.some(([action]) => action === "assign"));
     }
   });
 }
@@ -126,7 +158,7 @@ for (const [index, label] of [[0, "header"], [1, "mobile menu"]]) {
       ["state", 1, "closing"],
       ["prepare", "/en/work/yevai", false, "closing"],
       ["storage", "hover_locale", "en"],
-      ["push", "/en/work/yevai?view=details#contact", false],
+      ["assign", "/en/work/yevai?view=details#contact"],
     ]);
     assert.equal(event.defaultPrevented, true);
   });
@@ -141,7 +173,7 @@ test("footer forwards the prepared query and hash without rebuilding the destina
   assert.deepEqual(p.calls, [
     ["prepare", "/en/work/yevai", false, "closed"],
     ["storage", "hover_locale", "en"],
-    ["push", "/en/work/yevai?campaign=one%20two#services", false],
+    ["assign", "/en/work/yevai?campaign=one%20two#services"],
   ]);
 });
 
@@ -168,7 +200,7 @@ test("a blocked preference store cannot prevent language navigation", () => {
   const event = click();
   assert.doesNotThrow(() => p.links[2].props.onClick(event));
   assert.equal(event.defaultPrevented, true);
-  assert.deepEqual(p.calls.at(-1), ["push", "/en/work/yevai?view=details#contact", false]);
+  assert.deepEqual(p.calls.at(-1), ["assign", "/en/work/yevai?view=details#contact"]);
 });
 
 test("an unsupported language target keeps the link's native fallback", () => {

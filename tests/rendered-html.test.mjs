@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import postcss from "postcss";
+import { request } from "./helpers/next-server.mjs";
 
 const locales = ["en", "ua"];
 const serviceSlugs = [
@@ -10,23 +11,10 @@ const serviceSlugs = [
   "corporate-websites",
   "digital-experience",
   "website-care",
+  "chatbots",
 ];
-const projectSlugs = ["solarcity", "solarfamily", "yevai", "ai-commercial-blueprint"];
-const environment = {
-  ASSETS: {
-    fetch: async () => new Response("Not found", { status: 404 }),
-  },
-};
-const executionContext = {
-  waitUntil() {},
-  passThroughOnException() {},
-};
-
-const workerPromise = (() => {
-  const workerUrl = new URL("../dist/server/index.js", import.meta.url);
-  workerUrl.searchParams.set("test", `${process.pid}-${Date.now()}`);
-  return import(workerUrl.href).then(({ default: worker }) => worker);
-})();
+const featuredProjects = ["solarcity", "roland", "solarfamily", "yevai"];
+const projectSlugs = [...featuredProjects, "ai-commercial-blueprint"];
 
 function stripScripts(html) {
   return html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
@@ -43,14 +31,7 @@ function selectedService(html) {
 }
 
 async function render(pathname) {
-  const worker = await workerPromise;
-  const response = await worker.fetch(
-    new Request(`http://localhost${pathname}`, {
-      headers: { accept: "text/html" },
-    }),
-    environment,
-    executionContext,
-  );
+  const response = await request(pathname);
   return {
     response,
     html: stripScripts(await response.text()),
@@ -70,7 +51,7 @@ test("redirects the root route to the default locale", async () => {
   const { response } = await render("/");
 
   assert.equal(response.status, 307);
-  assert.equal(response.headers.get("location"), "http://localhost/en");
+  assert.equal(response.headers.get("location"), "/en");
 });
 
 test("translated pages expose the same unique scroll regions and all three language controls", async () => {
@@ -114,40 +95,41 @@ test("privacy routes render matching published policies without draft status", a
     assert.doesNotMatch(html, /hello@byhover\.studio/, route);
     assert.ok(html.includes(expected.retention), route);
     assert.ok(html.includes(`href="${expected.otherLocale}"`), `${route}: language route`);
-    assert.equal(occurrences(html, 'class="privacy-page__section"'), 9, route);
+    assert.equal(occurrences(html, 'class="privacy-page__section"'), 10, route);
+    assert.ok(html.includes('data-scroll-region="privacy-telegram-bot"'), route);
     assert.doesNotMatch(html, /privacy-page__section--pending|Information required for the final policy|Що потрібно підтвердити для фінальної версії/, route);
     assert.match(html, /<meta name="robots" content="noindex, nofollow"\/>/, route);
   }
 });
 
-test("every public page inherits one homepage contact section and one shared footer", async () => {
+test("site pages inherit one contact section and one shared footer", async () => {
   const routes = [
     ...locales,
     ...locales.flatMap((locale) => serviceSlugs.map((slug) => `${locale}/services/${slug}`)),
     ...locales.flatMap((locale) => projectSlugs.map((slug) => `${locale}/work/${slug}`)),
     ...locales.map((locale) => `${locale}/privacy`),
-    ...locales.map((locale) => `${locale}/not-a-real-page`),
-    "not-a-real-page",
-    "fr",
-    "fr/not-a-real-page",
   ].map((route) => `/${route}`);
 
   for (const route of routes) {
     const { response, html } = await render(route);
-    const isNotFound = route === "/fr" || route.includes("not-a-real-page");
     const locale = route.startsWith("/ua") ? "ua" : "en";
     const isHome = route === `/${locale}`;
     const footer = html.match(/<footer\b[^>]*data-site-footer="true"[^>]*>[\s\S]*?<\/footer>/)?.[0] ?? "";
 
-    assert.doesNotMatch(footer, /LINKEDIN|ЧЕРНЕТКА|DRAFT/, `${route}: footer labels`);
+    assert.doesNotMatch(footer, /UPWORK|LINKEDIN|ЧЕРНЕТКА|DRAFT/, `${route}: footer labels`);
 
-    assert.equal(response.status, isNotFound ? 404 : 200, route);
+    assert.equal(response.status, 200, route);
     assert.equal(occurrences(html, "data-site-header=\"true\""), 1, route);
     assert.equal(occurrences(html, "data-site-footer=\"true\""), 1, route);
     assert.equal((html.match(/<main\b/g) ?? []).length, 1, route);
     assert.equal(occurrences(html, 'data-site-page-end="true"'), 1, route);
     assert.equal(occurrences(html, 'id="contact"'), 1, route);
     assert.equal(occurrences(html, 'class="contact-form"'), 1, route);
+    const builderLinks = html.match(/<a\b[^>]*data-builder-entry="[^"]+"[^>]*>/g) ?? [];
+    const entries = builderLinks.map(link => link.match(/data-builder-entry="([^"]+)"/)[1]);
+    const hasFormEntry = /\/services\/(?:landing-pages|business-websites|corporate-websites|digital-experience)$/.test(route);
+    assert.deepEqual(entries, isHome ? ["menu", "services", "form"] : hasFormEntry ? ["menu", "form"] : ["menu"], route);
+    for (const link of builderLinks) assert.ok(link.includes('href="/' + locale + '/project-builder"'), route);
     const contactLabel = isHome
       ? locale === "ua" ? "10 / СТАРТ" : "10 / START"
       : locale === "ua" ? "ОБГОВОРІМО ПРОЄКТ" : "LET’S DISCUSS YOUR PROJECT";
@@ -170,6 +152,24 @@ test("every public page inherits one homepage contact section and one shared foo
       const href = isHome || anchor === "contact" ? `#${anchor}` : `/${locale}#${anchor}`;
       assert.ok(footer.includes(`href="${href}"`), `${route}: footer ${href}`);
     }
+  }
+});
+
+test("Project Builder opens on the first question with one language switch and no shared contact form", async () => {
+  for (const locale of locales) {
+    const ua = locale === "ua";
+    const { response, html } = await render("/" + locale + "/project-builder");
+    assert.equal(response.status, 200);
+    assert.match(html, /data-builder-step="1"/);
+    assert.ok(html.includes("<span>01 / 04</span>"));
+    assert.ok(html.includes(ua ? "Що ви плануєте?" : "What are you planning?"));
+    assert.ok(html.includes(ua ? 'aria-label="Закрити підбір"' : 'aria-label="Close project builder"'));
+    assert.equal(occurrences(html, ua ? 'href="/en/project-builder"' : 'href="/ua/project-builder"'), 1);
+    assert.match(html, /<fieldset\b[^>]*aria-labelledby="builder-heading"/);
+    assert.deepEqual([...html.matchAll(/<input type="radio" name="task" value="([^"]+)"/g)].map(m => m[1]),
+      ["new", "redesign", "product", "unsure"]);
+    assert.match(html, /<button\b[^>]*disabled=""[^>]*data-next="true"/);
+    assert.doesNotMatch(html, /data-site-footer=|data-site-header=|<form\b|data-builder-entry=/);
   }
 });
 
@@ -203,9 +203,15 @@ test("service routes preserve content CTAs and use the shared service context", 
       );
       assert.match(html, /<a class="service-primary-cta" href="#contact">/, route);
       assert.equal(selectedService(html), slug, `${route}: preselected service`);
-      assert.equal(occurrences(html, "service-content-subheading"), 4, route);
+      if (slug === "chatbots") {
+        assert.ok(html.includes('data-scroll-region="chatbots-prices"'), route);
+        assert.ok(html.includes('data-scroll-region="chatbots-example"'), route);
+        assert.ok(html.includes('href="#hover-example"'), route);
+      } else {
+        assert.equal(occurrences(html, "service-content-subheading"), 4, route);
+        for (const heading of subheadings[locale]) assert.ok(html.includes(heading), `${route}: ${heading}`);
+      }
       assert.match(html, new RegExp(`<a class="mobile-context-action [^"]*" href="/${locale}#services"`), route);
-      for (const heading of subheadings[locale]) assert.ok(html.includes(heading), `${route}: ${heading}`);
       assert.ok(html.includes(`href="/${otherLocale}/services/${slug}"`), `${route}: language route`);
       assert.match(
         html,
@@ -218,8 +224,10 @@ test("service routes preserve content CTAs and use the shared service context", 
 
 test("project routes expose full navigation and the shared project return action", async () => {
   const liveUrls = {
+    solarcity: "https://www.solarcity.ua/",
+    roland: "https://roland.dental/",
+    solarfamily: "https://solarfamily.ua/",
     yevai: "https://yevai.dev/",
-    "ai-commercial-blueprint": "https://ai-commercial-blueprint.pipistrello-26.chatgpt.site/",
   };
 
   for (const locale of locales) {
@@ -273,7 +281,11 @@ test("project routes expose full navigation and the shared project return action
       assert.ok(hero.includes(liveStatus), `${route}: localized live status`);
       assert.ok(hero.indexOf('class="case-live-status"') > hero.indexOf("</h1>"), `${route}: status follows the project title`);
       assert.ok(html.indexOf('class="case-live-status"') < html.indexOf('class="case-cover '), `${route}: status precedes the cover`);
-      if (liveUrls[slug]) assert.ok(html.includes(liveUrls[slug]), `${route}: live project URL`);
+      if (liveUrls[slug]) {
+        const cta = html.match(/<a\b[^>]*data-project-live="true"[^>]*>/)?.[0] ?? "";
+        assert.ok(cta.includes(`href="${liveUrls[slug]}"`), `${route}: live project URL`);
+        assert.ok(cta.includes('rel="noopener noreferrer"'), route);
+      }
     }
   }
   const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
@@ -367,7 +379,7 @@ test("SolarCity presents the completed corporate website, motion studies and ori
     assert.doesNotMatch(frames[0], /<svg\b|data-solarcity-language-patch/, "Supplied desktop bitmap renders directly without an overlay");
     assert.equal((gallery.match(/aria-haspopup="dialog"/g) ?? []).length, 2, "Both full screens can be enlarged");
     assert.doesNotMatch(gallery, /sc-screen-grid|featured-stage/);
-    assert.ok(html.includes(`href="https://solarcity-concept-01.pipistrello-26.chatgpt.site/${locale === "en" ? "en/" : ""}"`));
+    assert.ok(html.includes('href="https://www.solarcity.ua/"'));
     const homepage = await render(`/${locale}`);
     const homepageDevices = {};
     for (const className of ["featured-screen", "featured-tablet", "featured-phone"]) {
@@ -429,23 +441,32 @@ test("SolarCity presents the completed corporate website, motion studies and ori
   assert.ok(["0", "0px", "none"].includes(journeyRules[".sc-journey > li:last-child"]?.["border-bottom"]), "Structure has no bottom outer divider");
 });
 
-test("the shared form preserves homepage query preselection and 404 language fallback", async () => {
+test("the shared form preserves homepage query preselection", async () => {
   for (const locale of locales) {
     const { html } = await render(`/${locale}?service=corporate-websites`);
     assert.equal(selectedService(html), "corporate-websites", locale);
     const invalid = await render(`/${locale}?service=unknown-service`);
     assert.equal(selectedService(invalid.html), "", locale);
   }
-  const worker = await workerPromise;
-  const response = await worker.fetch(
-    new Request("http://localhost/not-a-real-page", { headers: { accept: "text/html", cookie: "hover_locale=ua" } }),
-    environment,
-    executionContext,
-  );
-  const html = stripScripts(await response.text());
-  assert.equal(response.status, 404);
-  assert.ok(html.includes("ОБГОВОРІМО ПРОЄКТ"));
-  assert.ok(html.includes('href="/ua/privacy"'));
+});
+
+test("Next.js 404 responses carry the correct language for the shared layout", async () => {
+  for (const [route, saved, expected] of [
+    ["/ua/not-a-real-page", "en", "ua"],
+    ["/en/not-a-real-page", "ua", "en"],
+    ["/not-a-real-page", "ua", "ua"],
+    ["/fr", "en", "en"],
+    ["/fr/not-a-real-page", "en", "en"],
+  ]) {
+    const response = await request(route, { headers: { cookie: "hover_locale=" + saved } });
+    const source = await response.text();
+    assert.equal(response.status, 404, route);
+    assert.ok(source.includes("<title>404 — HOVER.STUDIO</title>"), route);
+    assert.ok(source.includes('<meta name="robots" content="noindex, nofollow"'), route);
+    // The error boundary hydrates the 404 view, footer and contact form on the client.
+    const locales = [...source.matchAll(/\\"fallbackLocale\\":\\"(ua|en)\\"/g)].map(match => match[1]);
+    assert.deepEqual([...new Set(locales)], [expected], route);
+  }
 });
 
 test("service content subheading role stays scoped to the approved sans-serif treatment", async () => {
@@ -472,7 +493,7 @@ test("all project overviews expose the same six localized facts in a stable orde
     ua: ["КЛІЄНТ", "СФЕРА", "ТИП САЙТУ", "ПОСЛУГИ", "МОВИ САЙТУ", "РІК"],
     en: ["CLIENT", "INDUSTRY", "WEBSITE TYPE", "SERVICES", "WEBSITE LANGUAGES", "YEAR"],
   };
-  const clients = { solarcity: "SolarCity", solarfamily: "SolarFamily", yevai: "YevAI.dev", "ai-commercial-blueprint": "YevAI.dev" };
+  const clients = { solarcity: "SolarCity", roland: "Yamamoto Dental Group", solarfamily: "SolarFamily", yevai: "YevAI.dev", "ai-commercial-blueprint": "YevAI.dev" };
   for (const locale of locales) {
     for (const slug of projectSlugs) {
       const route = `/${locale}/work/${slug}`;
@@ -485,8 +506,32 @@ test("all project overviews expose the same six localized facts in a stable orde
       assert.deepEqual(numbers, ["01", "02", "03", "04", "05", "06"], `${route}: six numbered cells`);
       assert.equal(values.length, 6, `${route}: every fact has a value`);
       assert.equal(values[0], clients[slug], `${route}: client identity`);
-      assert.equal(values[4], slug === "ai-commercial-blueprint" ? "UA" : "UA / EN", `${route}: website languages`);
+      assert.equal(values[4], ["roland", "ai-commercial-blueprint"].includes(slug) ? "UA" : "UA / EN", `${route}: website languages`);
       assert.equal(values[5], "2026", `${route}: production year retained in the overview`);
+    }
+  }
+});
+
+test("Roland is second in selected work and includes the comparison and both device previews", async () => {
+  for (const locale of locales) {
+    const home = await render("/" + locale);
+    const projects = [...home.html.matchAll(/<a class="project-media [^"]+" href="\/(?:ua|en)\/work\/([^"]+)"/g)];
+    assert.deepEqual(projects.map(match => match[1]), featuredProjects);
+    const roland = await render("/" + locale + "/work/roland");
+    const html = roland.html.replace(/<!--[\s\S]*?-->/g, "");
+    const comparison = html.match(/<article id="roland-comparison"[^>]*>[\s\S]*?<\/article>/)?.[0] ?? "";
+    assert.ok(comparison.includes(locale === "ua" ? "03 / ПОРІВНЯННЯ МОДЕЛЕЙ" : "03 / MODEL COMPARISON"));
+    assert.equal(occurrences(comparison, "<table "), 2);
+    const selectors = comparison.match(/<select\b[^>]*>[\s\S]*?<\/select>/g) ?? [];
+    assert.equal(selectors.length, 2);
+    for (const select of selectors) {
+      assert.deepEqual([...select.matchAll(/<option\b[^>]*>([^<]+)<\/option>/g)].map(m => m[1]),
+        ["DWX-52Di Plus", "DWX-53D", "DWX-53DC", "DWX-43W"]);
+    }
+    assert.match(comparison, /<button\b[^>]*aria-expanded="false"[^>]*aria-controls="[^"]+"/);
+    assert.ok(html.includes(locale === "ua" ? "05 / ТЕЛЕФОН І ПЛАНШЕТ" : "05 / PHONE AND TABLET"));
+    for (const asset of ["catalogue-cards", "home-phone-dwx52di", "contact-tablet"]) {
+      assert.ok(html.includes('src="/case/roland/' + asset + '.webp"'), asset);
     }
   }
 });
@@ -511,7 +556,8 @@ test("Blueprint renders a complete localized product-landing case with real mate
       assert.ok(content.includes(`/case/blueprint/${asset}`), asset);
     }
     assert.ok(html.includes('src="/previews/ai-commercial-blueprint-cover.png"'));
-    assert.ok(html.includes('href="https://ai-commercial-blueprint.pipistrello-26.chatgpt.site/"'));
+    assert.match(html, /<span\b[^>]*aria-disabled="true"[^>]*data-project-live="true"/);
+    assert.doesNotMatch(html, /<a\b[^>]*data-project-live="true"/);
     assert.ok(html.includes(locale === "ua" ? "МОВИ САЙТУ" : "WEBSITE LANGUAGES"));
     assert.ok(html.includes('href="/' + (locale === "ua" ? "en" : "ua") + '/work/ai-commercial-blueprint"'));
   }
