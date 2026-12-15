@@ -524,7 +524,6 @@ export function SiteFooter({ locale, pageKind, languageHref }: SiteChromeProps) 
           {privacyPublicationStatus !== "hidden" ? <div className="footer-link-row"><Link className="footer-link" href={`/${locale}/privacy`}>{privacyLabel}</Link></div> : null}
         </nav>
         <nav aria-label={t.socialNavigation}>
-          <div className="footer-link-row"><a className="footer-link" href="https://www.upwork.com/freelancers/~0156b684b62004c2df" target="_blank" rel="noopener noreferrer">UPWORK</a></div>
           <div className="footer-link-row"><TelegramLink locale={locale} placement="footer" /></div>
         </nav>
       </div>
