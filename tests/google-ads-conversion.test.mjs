@@ -1,3 +1,4 @@
+import { contactModules } from "./enquiry-modules.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -52,10 +53,6 @@ function createForm({ locale = "ua", serviceId = "chatbots", responses = [], tra
   const hooks = []; let hookIndex = 0, needsRender = false, effects = [];
   const jsx = (type, props, key) => ({ type, props, key });
   const changed = (before, after) => !before || after?.some((value, index) => !Object.is(value, before[index]));
-  const contactModules = {
-    "./builder-contact": loadModule("builder-contact.ts"),
-    "./lab/experiments": loadModule("lab/experiments.ts"),
-  };
   const { ContactForm } = loadModule("contact-form.tsx", {
     "react/jsx-runtime": { jsx, jsxs: jsx },
     react: {
@@ -79,7 +76,6 @@ function createForm({ locale = "ua", serviceId = "chatbots", responses = [], tra
     "./contact-turnstile": { ContactTurnstile: "turnstile" }, "./contact-request": request,
     "./builder-entry": { BuilderEntry: "a", clearBuilderSession() {} },
     ...contactModules,
-    "./lab-contact": loadModule("lab-contact.ts", contactModules),
     "./builder-contact.module.css": { default: {} },
     "./contact-schema": schema, "./services": services, "./google-ads-conversion": conversion,
   }, globals);

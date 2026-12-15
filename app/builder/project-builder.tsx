@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
-import { clearBuilderSession, saveBuilderSession, setReturnFocus } from "../builder-entry";
+import { commit } from "../enquiry";
+import { clearBuilderSession, setReturnFocus } from "../builder-entry";
 import { clearBuilderResult, stageBuilderResult } from "../builder-contact";
 import { prepareBuilderReturn } from "../scroll-restoration";
 import { Wordmark } from "../wordmark";
 import { ActionButtonArrow, UiArrow } from "../ui-arrow";
 import { PriceText } from "../price-text";
-import { getBrief, getQuestions, getRedesignHint, getResult } from "./copy";
+import { getQuestions, getRedesignHint, getResult } from "./copy";
 import { isComplete, updateAnswer, type Locale } from "./model";
 import { initial, readJourney, type Journey } from "./session";
 import { Structure } from "./structure";
@@ -47,10 +48,6 @@ function Progress({ locale, step }: { locale: Locale; step: number }) {
   );
 }
 
-function remember(journey: Journey) {
-  saveBuilderSession({ ...journey, v: 1, time: Date.now() });
-}
-
 export function ProjectBuilder({ locale }: { locale: Locale }) {
   const router = useRouter();
   const [{ step, answers, origin }, setJourney] = useState(initial);
@@ -79,7 +76,7 @@ export function ProjectBuilder({ locale }: { locale: Locale }) {
     const current = checked && saved.step === 1
       ? { ...saved, answers: updateAnswer(saved.answers, "task", checked.value) }
       : saved;
-    remember(current);
+    if (current !== saved) commit({ journey: current });
     setJourney(current);
   }, []);
 
@@ -109,7 +106,7 @@ export function ProjectBuilder({ locale }: { locale: Locale }) {
   }, [close]);
 
   function change(journey: Journey) {
-    remember(journey);
+    commit({ journey });
     setJourney(journey);
   }
 
@@ -145,10 +142,7 @@ export function ProjectBuilder({ locale }: { locale: Locale }) {
   function discuss() {
     if (leaving.current || !result || !isComplete(answers)) return;
     leaving.current = true;
-    stageBuilderResult({
-      serviceId: result.serviceId, redesign: result.kind === "redesign",
-      brief: { ua: getBrief("ua", answers), en: getBrief("en", answers) },
-    });
+    stageBuilderResult(answers, locale);
     const path = "/" + locale + (origin?.source === "form" ? origin.suffix : "");
     clearBuilderSession();
     prepareBuilderReturn(path, ".contact-form-wrap");

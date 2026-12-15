@@ -2,7 +2,7 @@
   background: var(--ink);
   color: var(--paper);
 }
-:global(html):has(.dialog[open]), :global(body):has(.dialog[open]) {
+:global(html):has(.dialog[open], .sheet[open]), :global(body):has(.dialog[open], .sheet[open]) {
   overflow: hidden;
   overscroll-behavior: none;
 }
@@ -254,6 +254,84 @@
   font-weight: 500;
 }
 .action:hover { background: var(--paper); }
+.action:focus-visible { outline-color: var(--paper); }
+
+.check { display: inline-block; width: 1em; height: 1em; color: var(--active); }
+.caption .check { width: .75em; height: .75em; margin-left: .32em; vertical-align: baseline; }
+.actions, .toggle, .tray, .count, .summary, .sheetHead, .effects button {
+  display: flex;
+  align-items: center;
+}
+.actions { flex: none; gap: clamp(1.25rem, 2vw, 3rem); }
+.toggle {
+  justify-content: center;
+  gap: .6em;
+  min-height: 44px;
+  min-width: 11.5em;
+  font: 400 var(--unit)/1.3 "IBM Plex Mono", monospace;
+}
+.toggle:hover, .effects button:hover, .summary:hover, .sheetHead button:hover { color: var(--active); }
+.toggle .plus { width: .95em; height: .95em; transform: none; }
+.toggle .plus::before, .toggle .plus::after { inset-block: 42%; }
+.shortLabel { display: none; }
+.announce { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* The sticky bar lives in the gallery, so it stops before the footer. */
+.main:has(.tray) .card { scroll-margin-block: 5.5rem 7rem; }
+.tray, .sheet {
+  --side: clamp(1rem, 1.8vw, 2.5rem);
+  color: var(--paper);
+  background: #1b1b1b;
+  border: 1px solid #4c4c49;
+  font: 400 var(--unit)/1.3 "IBM Plex Mono", monospace;
+}
+.tray {
+  position: sticky;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 3;
+  margin-top: 2rem;
+  padding: .65rem .65rem .65rem var(--side);
+  gap: var(--side);
+}
+.tray[inert], :global(html[data-mobile-menu-visible]) .tray { visibility: hidden; }
+.count, .summary, .sheetHead h2 { gap: .65em; }
+.count span, .summary span, .sheetHead h2 span { color: var(--active); }
+.summary { display: none; min-height: 44px; }
+.summary :global(.ui-arrow), .sheetHead :global(.ui-arrow) { font-size: 1.35em; }
+.tray:has(> .effects li:nth-child(4)) > .count,
+.tray > .effects li:nth-child(n+4) { display: none; }
+.tray:has(> .effects li:nth-child(4)) > .summary { display: flex; }
+.tray > .effects { display: flex; align-items: center; min-width: 0; }
+.effects button { min-height: 44px; gap: .75em; text-align: left; overflow-wrap: anywhere; }
+.effects svg { flex: none; width: 1em; color: var(--soft); }
+.effects button:is(:hover,:focus-visible) svg { color: var(--active); }
+.tray > .effects li { padding-inline: var(--side); position: relative; }
+.tray > .effects li::before { content: ""; position: absolute; left: 0; top: 25%; height: 50%; width: 1px; background: #4c4c49; }
+.tray > .action {
+  font: 500 clamp(1rem,1.2vw,1.5rem)/1.2 "Inter Tight", sans-serif;
+  margin-left: auto;
+  min-height: 46px;
+  padding-block: .75rem;
+}
+.sheet {
+  position: fixed;
+  margin: auto auto 0;
+  width: min(100%, 560px);
+  max-width: none;
+  max-height: 85dvh;
+  padding: 0 max(var(--pad), env(safe-area-inset-right)) max(1.1rem, env(safe-area-inset-bottom)) max(var(--pad), env(safe-area-inset-left));
+  overscroll-behavior: contain;
+  scroll-padding-block: 4rem 1rem;
+}
+.sheet[open] { animation: enter .22s ease-out; }
+.sheet::backdrop { background: #000a; }
+.sheetHead { position: sticky; top: 0; background: inherit; justify-content: space-between; padding-block: .5rem; }
+.sheetHead h2 { display: flex; font-size: inherit; font-weight: inherit; }
+.sheetHead button { width: 44px; height: 44px; color: var(--active); text-align: right; }
+.sheet .effects li { border-top: 1px solid #4c4c49; }
+.sheet .effects button { justify-content: space-between; width: 100%; min-height: 54px; font: 500 1.22rem/1.2 "Inter Tight", sans-serif; }
+.sheet .effects svg { width: 16px; }
+.sheet .action { width: 100%; margin-top: 1rem; font-family: "Inter Tight", sans-serif; }
 
 .reveal {
   overflow: hidden;
@@ -303,6 +381,8 @@
   .intro p { max-width: 16.5em; }
   .caption > span + span { font-size: .75rem; }
   .control { gap: .5rem; }
+  .actions { flex-direction: column; align-items: stretch; gap: .4rem; }
+  .tray > .effects li { padding-inline: 1rem; }
 }
 @media (max-width: 940px) {
   .intro h1 { font-size: 12.8vw; }
@@ -314,6 +394,10 @@
   .gallery[data-view="list"] .art { width: 19%; }
   .info { gap: 1.35rem; }
   .adjust { flex-wrap: wrap; }
+  .tray > .count, .tray > .effects, .tray > .action { display: none; }
+  .tray { padding: 0; }
+  .summary { display: flex; width: 100%; min-height: 54px; padding-inline: 1.2rem; }
+  .summary :global(.ui-arrow) { margin-left: auto; }
 }
 @media (max-width: 760px) {
   .page { --pad: 1.1rem; }
@@ -360,25 +444,28 @@
   .pager { gap: 0; }
   .pager button:not(.close) { border: 0; }
   .pager .close { margin-left: 4px; }
-  .stage { flex: 1 0 42svh; min-height: 255px; max-height: 550px; }
+  .stage { flex: 1 0 38svh; min-height: 255px; max-height: 550px; }
   .stage .pause { right: .7rem; bottom: .7rem; }
-  .adjust { padding: 1rem 0; gap: .55rem; }
+  .adjust { padding: .75rem 0; gap: .55rem; }
   .control { width: 100%; justify-content: space-between; }
   .control input[type="range"] { flex: 1; min-width: 60px; width: auto; }
   .control input[type="text"] { width: 60%; text-align: right; }
   .adjust p { line-height: 1.25; }
-  .info { flex-direction: column; align-items: stretch; gap: 1.3rem; }
+  .info { flex-direction: column; align-items: stretch; gap: .6rem; padding-block: 1rem max(1.1rem, env(safe-area-inset-bottom)); }
   .info p { font-size: 1.05rem; }
   .action { white-space: normal; gap: .5rem; }
+  .toggle { align-self: start; justify-content: start; }
 }
 @media (max-width: 380px) {
   .gallery[data-view="list"] .caption > span + span { display: none; }
+  .fullLabel { display: none; }
+  .shortLabel { display: inline; }
 }
 @media (max-height: 540px) and (orientation: landscape) {
   .head { padding-block: max(.45rem, env(safe-area-inset-top)) .45rem; }
   .stage { min-height: 220px; flex-basis: 63svh; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .dialog[open], .main button, .expand { animation: none; transition: none; }
+  .dialog[open], .sheet[open], .main button, .expand { animation: none; transition: none; }
   .card:is(:hover, :focus-visible) .expand { transform: none; }
 }

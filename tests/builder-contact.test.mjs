@@ -1,171 +1,106 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  addBrief,
-  bindBuilderForm,
-  clearBuilderResult,
-  discardBuilderDraft,
-  hasBuilderDraft,
-  proposeBrief,
-  saveBuilderDraft,
-  stageBuilderResult,
-  takeBuilderDraft,
-} from "../app/builder-contact.ts";
+import { builder, business, landing, message, store } from "./enquiry-modules.mjs";
 
-const business = {
-  serviceId: "business-websites",
-  brief: { ua: "Бізнес-сайт\nСфера — освіта.", en: "Business website\nIndustry — education." },
-  redesign: false,
-};
-const redesign = {
-  serviceId: "not-sure",
-  brief: { ua: "Оновити сайт", en: "Redesign" },
-  redesign: true,
-};
+const { blank, applyLab, editMessage, part } = message;
+const { mergeBuilder, localizeDraft, insertBrief, clearBrief, propose } = builder;
+const manual = { ...blank, name: "Demo", company: "Company", email: "demo@example.com",
+  budgetId: "tier-2", serviceId: "corporate-websites", manual: true, message: "Власний текст" };
 
-function leaveForm({ manual = false, assistance, ...fields }) {
-  const current = { name: "", email: "", company: "", serviceId: "", budgetId: "", message: "", ...fields };
-  const unbind = bindBuilderForm({
-    ownerDocument: { defaultView: null },
-    elements: { namedItem(name) {
-      assert.ok(name in current, "Never capture hidden inputs or verification tokens");
-      return { value: current[name] };
-    } },
-  }, manual, assistance);
-  assert.equal(hasBuilderDraft(), Boolean(assistance));
-  saveBuilderDraft();
-  unbind();
-  assert.equal(hasBuilderDraft(), false);
-}
-
-test("automatic preselection yields to a single-use recommendation without filling budget", () => {
-  leaveForm({ serviceId: "landing-pages" });
-  stageBuilderResult(business);
-  const received = takeBuilderDraft("en", 4000);
+test("automatic preselection yields to a recommendation without filling the budget", () => {
+  const received = mergeBuilder({ ...blank, serviceId: "landing-pages" }, business, "en", 4000);
   assert.equal(received.serviceId, "business-websites");
   assert.equal(received.message, business.brief.en);
   assert.equal(received.budgetId, "");
-  assert.equal(takeBuilderDraft("en", 4000), undefined);
+  assert.equal(mergeBuilder(received, business, "en", 4000).message, received.message);
 });
 
-test("returning via Forward captures edits made after a Back traversal", () => {
-  const view = { location: { pathname: "/ua" } };
-  const values = { name: "Draft", email: "", company: "", serviceId: "", budgetId: "", message: "" };
-  const unbind = bindBuilderForm({
-    ownerDocument: { defaultView: view },
-    elements: { namedItem(name) { return { value: values[name] }; } },
-  }, false);
+test("native edits and autofill survive a client navigation, hidden controls are never read", () => {
+  const values = { ...manual };
+  const cleanup = builder.bindBuilderForm({
+    elements: { namedItem(name) {
+      assert.ok(["name","email","company","message","budgetId","serviceId"].includes(name));
+      return { value: values[name] };
+    } },
+  });
   values.name = "Updated";
-  view.location.pathname = "/ua/project-builder";
-  unbind();
-  stageBuilderResult(business);
-  assert.equal(takeBuilderDraft("ua", 4000).name, "Updated");
+  builder.saveBuilderDraft("lab");
+  cleanup();
+  assert.equal(store.enquiry().form.name, "Updated");
+  assert.equal(store.enquiry().form.budgetId, "tier-2");
+  assert.equal(builder.hasBuilderDraft(), true);
+  store.clearEnquiry();
+  assert.equal(builder.hasBuilderDraft(), false);
 });
 
-test("manual fields survive closing, changing language and explicitly adding the brief once", () => {
-  const manual = {
-    name: "Demo", company: "Company", email: "demo@example.com", budgetId: "tier-2",
-    serviceId: "corporate-websites", manual: true, message: "Власний текст",
-  };
-  leaveForm(manual);
-  const cancelled = takeBuilderDraft("ua", 4000);
-  assert.deepEqual(cancelled, { ...manual, assistance: {} });
-  leaveForm(cancelled);
-  stageBuilderResult(business);
-  const received = takeBuilderDraft("en", 4000);
-  for (const [key, value] of Object.entries(manual)) assert.equal(received[key], value);
-  const message = addBrief(received.message, business.brief.en, 4000);
-  assert.equal(addBrief(message, business.brief.en, 4000), message);
-  leaveForm({ ...received, message, assistance: { result: business, inserted: business.brief.en } });
-  const translated = takeBuilderDraft("ua", 4000);
+test("manual values survive languages, explicit insertion and a second Builder run", () => {
+  const received = mergeBuilder(manual, business, "en", 4000);
+  for (const [key, value] of Object.entries(manual)) assert.deepEqual(received[key], value);
+  const added = insertBrief(received, business, "en", 4000);
+  assert.equal(insertBrief(added, business, "en", 4000).message, manual.message + "\n\n" + business.brief.en);
+  const translated = localizeDraft(added, "ua", 4000);
   assert.equal(translated.message, manual.message + "\n\n" + business.brief.ua);
-  leaveForm(translated);
-  stageBuilderResult(redesign);
-  const revised = takeBuilderDraft("en", 4000);
-  assert.equal(revised.message, manual.message + "\n\n" + redesign.brief.en);
+  const revised = mergeBuilder(translated, landing, "en", 4000);
+  assert.equal(revised.message, manual.message + "\n\n" + landing.brief.en);
   assert.equal(revised.serviceId, manual.serviceId);
-  leaveForm(revised);
-  clearBuilderResult();
-  assert.deepEqual(takeBuilderDraft("en", 4000), { ...manual, assistance: {} });
+  const cleared = clearBrief(revised);
+  assert.equal(cleared.message, manual.message);
+  assert.equal(cleared.serviceId, manual.serviceId);
 });
 
-test("the previous service and edited text stay together while an update is pending", () => {
-  stageBuilderResult(business);
-  const original = takeBuilderDraft("ua", 4000);
-  const message = original.message.replace("освіта", "інша");
-  leaveForm({ ...original, message });
-  stageBuilderResult(redesign);
-  const updated = takeBuilderDraft("en", 4000);
+test("the previous service and altered text stay together until a review is accepted", () => {
+  const original = mergeBuilder(blank, business, "ua", 4000);
+  const text = original.message.replace("виробництво", "інша сфера");
+  const updated = mergeBuilder(editMessage(original, text), landing, "en", 4000);
   assert.equal(updated.serviceId, original.serviceId);
-  assert.equal(updated.message, message);
+  assert.equal(updated.message, text);
   assert.equal(updated.assistance.result, business);
-  assert.equal(updated.assistance.review.result, redesign);
-  assert.equal(updated.assistance.review.preview, "Сфера — інша.\n\nRedesign");
-  leaveForm(updated);
-  const translated = takeBuilderDraft("ua", 4000);
-  assert.equal(translated.message, message);
-  assert.equal(translated.assistance.review.preview, "Сфера — інша.\n\nОновити сайт");
-  leaveForm(translated);
-  clearBuilderResult();
-  const cleared = takeBuilderDraft("en", 4000);
+  assert.equal(updated.assistance.review.result, landing);
+  assert.equal(updated.assistance.review.preview, text + "\n\n" + landing.brief.en);
+  assert.equal(localizeDraft(updated, "ua", 4000).assistance.review.preview, text + "\n\n" + landing.brief.ua);
+  const cleared = clearBrief(updated);
   assert.equal(cleared.serviceId, original.serviceId);
-  assert.equal(cleared.message, message);
-  assert.equal(cleared.assistance.review, undefined);
-  leaveForm(cleared);
-  stageBuilderResult(redesign);
-  assert.equal(takeBuilderDraft("ua", 4000).assistance.review.result, redesign);
+  assert.equal(cleared.message, text);
+  assert.equal(cleared.assistance, undefined);
+  assert.equal(mergeBuilder(cleared, landing, "ua", 4000).assistance.review.result, landing);
 });
 
-test("a proposal retains visitor comments and removes matching old lines only once", () => {
-  const before = "A website\nMain goal\nLanding page.";
-  const after = "A website\nNew goal\nBusiness website.";
-  const text = "Intro\n\nA website\nMain (comment) goal\nLanding page. PS";
-  assert.equal(proposeBrief(text, before, after), "Intro\n\n(comment)\nPS\n\n" + after);
-  assert.equal(proposeBrief("Handwritten", before, after), "Handwritten\n\n" + after);
-  assert.equal(proposeBrief("Intro\n\n" + before + "\nEnd", before, after), "Intro\n\n" + after + "\nEnd");
+test("an authored copy of the exact brief stays untouched, even on reset", () => {
   for (const separator of ["", "\n", "\n\n"]) {
-    assert.equal(addBrief("Intro" + separator, after, 4000), "Intro\n\n" + after);
+    const text = business.brief.ua + separator;
+    const next = propose({ ...manual, message: text }, business, "ua");
+    assert.equal(next.message, business.brief.ua + "\n\n" + business.brief.ua);
+    assert.equal(clearBrief(next).message, text);
+    assert.equal(localizeDraft(next,"en",4000).message, business.brief.ua + "\n\n" + business.brief.en);
   }
 });
 
-test("a revised preview survives navigation without modifying a manual service or the submitted field", () => {
-  const draft = {
-    manual: true, serviceId: "website-care", message: "Original message",
-    assistance: {
-      result: business, inserted: business.brief.en,
-      review: { result: redesign, preview: "Comment\n\nRedesign", edited: true },
-    },
-  };
-  leaveForm(draft);
-  const restored = takeBuilderDraft("ua", 4000);
-  assert.equal(restored.assistance.review.preview, "Comment\n\nОновити сайт");
-  leaveForm(restored);
-  stageBuilderResult(business);
-  const updated = takeBuilderDraft("en", 4000);
-  assert.equal(updated.assistance.review.preview, "Comment\n\n" + business.brief.en);
-  assert.equal(updated.message, draft.message);
-  assert.equal(updated.serviceId, draft.serviceId);
-  assert.equal(takeBuilderDraft("ua", 4000), undefined);
+test("a manually revised review remains literal and cannot change the submitted field", () => {
+  const form = { ...manual, assistance: {
+    result: business, review: { result: landing, preview: "Comment\n\n" + landing.brief.en, edited: true },
+  } };
+  const translated = localizeDraft(form, "ua", 4000);
+  assert.equal(translated.assistance.review.preview, form.assistance.review.preview);
+  assert.equal(translated.message, form.message);
+  assert.equal(translated.serviceId, form.serviceId);
 });
 
-test("an expanded brief that exceeds the field limit needs review, never truncation", () => {
-  const message = "A".repeat(3990) + redesign.brief.en;
-  leaveForm({ message, assistance: { result: redesign, inserted: redesign.brief.en }, serviceId: redesign.serviceId });
-  stageBuilderResult(business);
-  const update = takeBuilderDraft("en", 4000);
-  assert.equal(update.message, message);
-  assert.equal(update.serviceId, redesign.serviceId);
-  assert.ok(update.assistance.review.preview.length > 4000);
+test("an expanded brief over the limit requires review, never truncation", () => {
+  const draft = insertBrief(manual, landing, "en", 4000);
+  const update = mergeBuilder(draft, business, "en", 100);
+  assert.equal(update.message, draft.message);
+  assert.equal(update.serviceId, draft.serviceId);
+  assert.ok(update.assistance.review.preview.length > 100);
+  assert.equal(insertBrief({ ...manual, message: "A".repeat(3999) }, landing, "en", 4000), null);
 });
 
-test("a long manual message is never truncated and a discarded draft cannot be reused", () => {
-  const message = "A".repeat(3999);
-  assert.equal(addBrief(message, business.brief.ua, 4000), null);
-  leaveForm({ message });
-  stageBuilderResult(business);
-  const received = takeBuilderDraft("ua", 4000);
-  assert.equal(received.message, message);
-  leaveForm(received);
-  discardBuilderDraft();
-  assert.equal(takeBuilderDraft("ua", 4000), undefined);
+test("LAB before Builder, restart and reapplication preserve only the intended text", () => {
+  const lab = applyLab(blank, ["product-reveal"], "en", 4000);
+  const pending = mergeBuilder(lab, business, "en", 4000);
+  assert.equal(part(pending, "brief"), undefined);
+  assert.equal(pending.message, lab.message);
+  const added = insertBrief(pending, business, "en", 4000);
+  assert.equal(added.message, lab.message + "\n\n" + business.brief.en);
+  assert.equal(clearBrief(added).message, lab.message);
+  assert.equal(applyLab(added, [], "en", 4000).message, business.brief.en);
 });

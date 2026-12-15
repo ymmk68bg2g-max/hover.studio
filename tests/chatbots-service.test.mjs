@@ -1,3 +1,4 @@
+import { contactModules } from "./enquiry-modules.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
@@ -87,10 +88,6 @@ test("mounted form updates only the selected service when a CTA changes preselec
   let needsRender = false;
   const hooks = [];
   const jsx = (type, props, key) => ({ type, props, key });
-  const contactModules = {
-    "./builder-contact": loadModule("builder-contact.ts"),
-    "./lab/experiments": loadModule("lab/experiments.ts"),
-  };
   const { ContactForm } = loadModule("contact-form.tsx", {
     "react/jsx-runtime": { jsx, jsxs: jsx },
     react: {
@@ -119,7 +116,6 @@ test("mounted form updates only the selected service when a CTA changes preselec
     "./contact-turnstile": { ContactTurnstile: "turnstile" },
     "./builder-entry": { BuilderEntry: "a", clearBuilderSession() {} },
     ...contactModules,
-    "./lab-contact": loadModule("lab-contact.ts", contactModules),
     "./builder-contact.module.css": { default: {} },
     "./contact-schema": schema,
   }, { process: { env: { NEXT_PUBLIC_TURNSTILE_SITE_KEY: "test-public-key" } } });

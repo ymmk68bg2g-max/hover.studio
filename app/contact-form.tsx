@@ -19,17 +19,12 @@ import {
 import { getServices, type ServiceLocale, type ServiceSlug } from "./services";
 import { ActionButtonArrow, UiArrow } from "./ui-arrow";
 import { BuilderEntry, clearBuilderSession } from "./builder-entry";
-import {
-  addBrief,
-  bindBuilderForm,
-  discardBuilderDraft,
-  proposeBrief,
-  takeBuilderDraft,
-  withoutBrief,
-  type Assistance,
-} from "./builder-contact";
-import { appendLabEffect, prepareLabMessage, takeLabEffect, type LabDraft } from "./lab-contact";
-import { names as effectNames } from "./lab/experiments";
+import { bindBuilderForm, insertBrief, localizeDraft, propose } from "./builder-contact";
+import { stageLabEffect, takeLabEffect } from "./lab-contact";
+import type { ExperimentId } from "./lab/experiments";
+import { commit, clearEnquiry, empty, enquiry, subscribe } from "./enquiry";
+import { applyLab, editMessage, offerLab, part, type Draft } from "./enquiry-message";
+import { DraftActions, LabProposal } from "./enquiry-actions";
 import styles from "./builder-contact.module.css";
 
 type FormStatus = "idle" | "loading" | "success" | "validation" | "server" | "network" | "timeout" | "verification" | "rate-limit";
@@ -44,9 +39,6 @@ const copy = {
     added: "Answers added",
     use: "Use",
     add: "Add my answers",
-    addEffect: "Add effect to message",
-    skipEffect: "Not now",
-    effectTooLong: "Shorten your message to make room for the effect.",
     review: "Review updated answers",
     reviewIntro: "You edited your message after the previous selection. We’ve prepared updated answers for you to review.",
     preview: "Proposed message (editable)",
@@ -87,9 +79,6 @@ const copy = {
     added: "Відповіді додано",
     use: "Обрати",
     add: "Додати відповіді",
-    addEffect: "Додати ефект до повідомлення",
-    skipEffect: "Не зараз",
-    effectTooLong: "Скоротіть повідомлення, щоб додати опис ефекту.",
     review: "Переглянути оновлені відповіді",
     reviewIntro: "Ви змінили повідомлення після попереднього підбору. Ми підготували оновлені відповіді. Перегляньте їх перед застосуванням.",
     preview: "Майбутнє повідомлення (можна редагувати)",
@@ -131,8 +120,12 @@ export function ContactForm({ locale, initialService, preselectionKey, showBuild
   const turnstileConfigured = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim());
   const [status, setStatus] = useState<FormStatus>("idle");
   const [selection, setSelection] = useState({ requested: initialService, context: preselectionKey, value: initialService ?? "", manual: false });
-  const [assistance, setAssistance] = useState<Assistance>();
-  const [lab, setLab] = useState<LabDraft>();
+  const [state, setState] = useState(empty);
+  const { form: draft } = state;
+  const { assistance } = draft;
+  const [pending, setPending] = useState<ExperimentId[]>();
+  const [notice, setNotice] = useState<"added" | "single" | "removed">();
+  const [tooLong, setTooLong] = useState(false);
   const textarea = useRef<HTMLTextAreaElement>(null);
   const reviewPanel = useRef<HTMLDetailsElement>(null);
   const [reviewHint, setReviewHint] = useState<"resolve" | "checkPreview" | null>(null);
@@ -142,100 +135,133 @@ export function ContactForm({ locale, initialService, preselectionKey, showBuild
     if (firstMount.current) {
       firstMount.current = false;
       const field = textarea.current;
-      const draft = takeBuilderDraft(locale, field.maxLength);
-      if (draft) {
-        for (const name of ["name", "email", "company", "budgetId"] as const) {
-          const control = form.elements.namedItem(name) as HTMLInputElement;
-          control.value = draft[name];
-        }
-        setSelection(current => ({ ...current, value: draft.serviceId || initialService || "", manual: draft.manual }));
-        setAssistance(draft.assistance);
+      const snapshot = enquiry();
+      const saved = localizeDraft(snapshot.form, locale, field.maxLength);
+      // Do not clobber input already typed while hydration was pending.
+      const early = { ...saved };
+      for (const name of ["name", "email", "company", "budgetId"] as const) {
+        const control = form.elements.namedItem(name) as HTMLInputElement;
+        if (control.value) early[name] = control.value;
+        else control.value = saved[name];
       }
-      const selected = takeLabEffect(locale, window.location);
-      if (draft || selected) {
-        const next = prepareLabMessage(locale, draft?.message ?? field.value, field.maxLength, selected, draft?.lab, draft?.fromLab);
-        field.value = next.message;
-        setLab(next.lab);
+      const service = (form.elements.namedItem("serviceId") as HTMLSelectElement).value;
+      if (service && service !== initialService) {
+        early.manual = true;
+        early.serviceId = service;
       }
-    }
-    return bindBuilderForm(form, selection.manual, assistance, lab);
-  }, [assistance, initialService, lab, locale, selection.manual, setSelection, setAssistance, setLab]);
+      const current = field.value ? editMessage(early, field.value) : early;
+      const ids = takeLabEffect(locale, window.location);
+      const offered = offerLab(current, ids, locale, field.maxLength);
+      const next = offered.draft;
+      field.value = next.message;
+      if (offered.added) {
+        setNotice(next.applied.length === 1 ? "single" : "added");
+        field.scrollTop = field.scrollHeight;
+      }
+      setPending(offered.pending);
+      setSelection(previous => ({ ...previous, value: next.serviceId || initialService || "", manual: next.manual }));
+      const typed = current !== early || (Object.keys(early) as (keyof Draft)[]).some(k => early[k] !== saved[k]);
+      setState(commit({ form: next }, typed || !!offered.added));
+    } else setState(enquiry());
+    // Only an explicit language switch may carry an open offer to the
+    // translated form. Back, Forward, ordinary links and F5 never restage it.
+    const unbind = bindBuilderForm(form, pending ? () => stageLabEffect() : undefined);
+    const unsubscribe = subscribe(() => setState(enquiry()));
+    return () => { unsubscribe(); unbind(); };
+  }, [initialService, locale, pending, setNotice, setPending, setSelection, setState]);
 
-  // An ordinary service CTA starts a different context. Preserve the visitor's
-  // own text even if they appended it to the automatically inserted answers.
-  const lastBrief = useRef<string | undefined>(undefined);
-  useEffect(() => {
-    const field = textarea.current;
-    if (field && !assistance && lastBrief.current) field.value = withoutBrief(field.value, lastBrief.current);
-    lastBrief.current = assistance?.inserted;
-  }, [assistance]);
-  // A service CTA may update the shared, already mounted form. Only its service changes.
+  // A regular service link changes the route hint. Retain the message and
+  // both owned ranges across ordinary internal navigation.
   if (selection.requested !== initialService || selection.context !== preselectionKey) {
     setSelection({
       requested: initialService, context: preselectionKey,
-      value: initialService ?? (assistance?.result && !selection.manual ? "" : selection.value),
+      value: initialService ?? selection.value,
       manual: !initialService && selection.manual,
     });
-    if (assistance) setAssistance(undefined);
   }
   const serviceId = selection.value;
   const result = assistance?.result;
   const review = assistance?.review;
+  const brief = part(draft, "brief");
   const previewError = review && (!review.preview.trim() ? t.emptyPreview
     : review.preview.length > 4000 ? t.shorten : undefined);
   const conflictingType = result && serviceId !== result.serviceId;
   const suggestedLabel = services.find(service => service.id === result?.serviceId)?.formLabel ?? t.notSureService;
+  const update = (values: Partial<Draft>) => {
+    commit({ form: { ...enquiry().form, serviceId, manual: selection.manual, ...values } });
+  };
+  const selectService = (value: string, manual: boolean) => {
+    setSelection({ ...selection, value, manual });
+    update({ serviceId: value, manual });
+  };
   const resetBuilder = () => {
-    discardBuilderDraft();
+    clearEnquiry();
     clearBuilderSession();
-    setLab(undefined);
-    if (assistance) {
-      setAssistance(undefined);
-      setSelection({ requested: initialService, context: preselectionKey, value: initialService ?? "", manual: false });
-    }
+    setState(empty);
+    setNotice(undefined);
+    setPending(undefined);
+    setTooLong(false);
+    setReviewHint(null);
+    setSelection({ requested: initialService, context: preselectionKey, value: initialService ?? "", manual: false });
+    firstMount.current = true;
+  };
+  const [errors, setErrors] = useState<Partial<Record<ContactField, string>>>({});
+  const showMessage = (next: Draft, kind: "brief" | "lab") => {
+    const field = textarea.current;
+    if (!field) return;
+    field.value = next.message;
+    const end = part(next, kind)?.end ?? next.message.length;
+    field.focus({ preventScroll: true });
+    field.setSelectionRange(end, end);
+    // Wait for the expanded field to settle; do not scroll an unrelated
+    // paragraph into view when the block has a long manual suffix.
+    requestAnimationFrame(() => {
+      if (!field.isConnected || field.value !== next.message) return;
+      if (end === next.message.length) field.scrollTop = field.scrollHeight;
+      field.scrollIntoView({ block: "nearest", behavior: "instant" });
+    });
+    setErrors(current => ({ ...current, message: undefined }));
   };
   const insertAnswers = () => {
     const field = textarea.current;
     if (!result || !field) return;
-    const brief = result.brief[locale];
-    const next = addBrief(field.value, brief, field.maxLength);
-    if (next === null) {
-      setAssistance({ ...assistance, tooLong: true });
+    const next = insertBrief(enquiry().form, result, locale, field.maxLength);
+    if (!next) {
+      update({ assistance: { ...assistance, tooLong: true } });
       return;
     }
-    field.value = next;
-    setAssistance({ result, inserted: brief });
-    field.focus();
+    update(next);
+    showMessage(next, "brief");
   };
-  const [errors, setErrors] = useState<Partial<Record<ContactField, string>>>({});
-  const chooseEffect = (apply: boolean) => {
+  const chooseEffect = (ids?: ExperimentId[]) => {
     const field = textarea.current;
-    if (!lab || !field) return;
-    if (apply) {
-      const next = appendLabEffect(locale, field.value, field.maxLength, lab);
-      setLab(next.lab);
-      if (next.lab.tooLong) return;
-      field.value = next.message;
-      setErrors(current => ({ ...current, message: undefined }));
-    } else {
-      setLab({ added: lab.added });
-    }
-    field.focus();
+    if (!field) return;
+    if (ids) {
+      const current = enquiry().form;
+      const next = applyLab(current, ids, locale, field.maxLength);
+      if (!next) { setTooLong(true); return; }
+      commit({ form: next, ...(!ids.length && { selected: [] }) });
+      setNotice(!ids.length ? "removed" : ids.length === 1 ? "single" : "added");
+      showMessage(next, "lab");
+    } else field.focus();
+    setTooLong(false);
+    setPending(undefined);
   };
   const resolveReview = (apply: boolean) => {
     const field = textarea.current;
     if (!field || !review || (apply && previewError)) return;
     if (apply) {
-      field.value = review.preview;
       const { result } = review;
+      const proposed = propose(draft, result, locale);
+      const next = editMessage(proposed, review.preview);
       if (!selection.manual) setSelection({ ...selection, value: result.serviceId });
-      setAssistance({ result, inserted: result.brief[locale] });
-      setErrors(current => ({ ...current, message: undefined }));
+      update({ ...next, serviceId: selection.manual ? serviceId : result.serviceId });
+      showMessage(next, "brief");
     } else {
-      setAssistance({ ...assistance, review: undefined, kept: true });
+      update({ assistance: { ...assistance, review: undefined, kept: true } });
+      field.focus();
     }
     setReviewHint(null);
-    field.focus();
   };
   const statusRef = useRef<HTMLDivElement>(null);
   const submissionState = useRef<"idle" | "pending" | "succeeded">("idle");
@@ -245,7 +271,7 @@ export function ContactForm({ locale, initialService, preselectionKey, showBuild
   const handleTurnstileToken = useCallback((token: string | null) => {
     turnstileToken.current = token;
     if (token) setStatus(current => current === "verification" ? "idle" : current);
-  }, []);
+  }, [setStatus]);
 
   useEffect(() => {
     if (!["success", "server", "network", "timeout", "verification", "rate-limit"].includes(status)) return;
@@ -445,23 +471,23 @@ export function ContactForm({ locale, initialService, preselectionKey, showBuild
     <form ref={bindForm} className="contact-form" onSubmit={submit} noValidate>
       <label>
         <span>{t.fields.name} <i aria-hidden="true">*</i></span>
-        <input name="name" autoComplete="name" maxLength={120} required {...fieldProps("name")} />
+        <input name="name" onChange={event => update({ name: event.target.value, lostContacts: false })} autoComplete="name" maxLength={120} required {...fieldProps("name")} />
         {fieldError("name") && <small id={`contact-${locale}-name-error`}>{fieldError("name")}</small>}
       </label>
       <label>
         <span>{t.fields.email} <i aria-hidden="true">*</i></span>
-        <input name="email" type="email" autoComplete="email" maxLength={254} required {...fieldProps("email")} />
+        <input name="email" onChange={event => update({ email: event.target.value, lostContacts: false })} type="email" autoComplete="email" maxLength={254} required {...fieldProps("email")} />
         {fieldError("email") && <small id={`contact-${locale}-email-error`}>{fieldError("email")}</small>}
       </label>
       <label>
         <span>{t.fields.company}</span>
-        <input name="company" autoComplete="organization" maxLength={160} {...fieldProps("company")} />
+        <input name="company" onChange={event => update({ company: event.target.value, lostContacts: false })} autoComplete="organization" maxLength={160} {...fieldProps("company")} />
         {fieldError("company") && <small id={`contact-${locale}-company-error`}>{fieldError("company")}</small>}
       </label>
       <div className={styles.project}>
         <label>
           <span>{t.fields.serviceId} <i aria-hidden="true">*</i></span>
-          <NativeSelect name="serviceId" required value={serviceId} onChange={event => setSelection({ ...selection, value: event.target.value, manual: true })} {...fieldProps("serviceId")}>
+          <NativeSelect name="serviceId" required value={serviceId} onChange={event => selectService(event.target.value, true)} {...fieldProps("serviceId")}>
             <NativeSelectOption value="" disabled>{t.select}</NativeSelectOption>
             {services.map((service) => <NativeSelectOption value={service.id} key={service.id}>{service.formLabel}</NativeSelectOption>)}
             <NativeSelectOption value="not-sure">{t.notSureService}</NativeSelectOption>
@@ -477,7 +503,7 @@ export function ContactForm({ locale, initialService, preselectionKey, showBuild
       </div>
       <label>
         <span>{t.fields.budgetId} <i aria-hidden="true">*</i></span>
-        <NativeSelect name="budgetId" required defaultValue="" {...fieldProps("budgetId")}>
+        <NativeSelect name="budgetId" required defaultValue="" onChange={event => update({ budgetId: event.target.value })} {...fieldProps("budgetId")}>
           <NativeSelectOption value="" disabled>{t.select}</NativeSelectOption>
           {budgetIds.map((value, index) => <NativeSelectOption value={value} key={value}>{t.budgets[index]}</NativeSelectOption>)}
         </NativeSelect>
@@ -492,9 +518,9 @@ export function ContactForm({ locale, initialService, preselectionKey, showBuild
             <span id="brief-preview-label">{t.preview}</span>
             <textarea aria-labelledby="brief-preview-label" rows={5} value={review.preview}
               aria-describedby={previewError ? "brief-preview-error" : undefined}
-              onChange={event => setAssistance({ ...assistance,
+              onChange={event => update({ assistance: { ...assistance,
                 review: { ...review, preview: event.target.value, edited: true },
-              })} />
+              } })} />
             {previewError && <p id="brief-preview-error" role="status">{previewError}</p>}
             <div className={styles.decisions}>
               <button type="button" disabled={!!previewError} onClick={() => resolveReview(true)}>
@@ -505,12 +531,12 @@ export function ContactForm({ locale, initialService, preselectionKey, showBuild
           </details>
         </div>
       )}
-      {!review && result && (conflictingType || !assistance.inserted || assistance.tooLong || result.redesign) && (
+      {!review && result && (conflictingType || !brief || assistance.tooLong || result.redesign) && (
         <div className={styles.options}>
-          {conflictingType && <button type="button" onClick={() => setSelection({ ...selection, value: result.serviceId, manual: false })}>
+          {conflictingType && <button type="button" onClick={() => selectService(result.serviceId, false)}>
             {t.use} {locale === "ua" ? `«${suggestedLabel}»` : `“${suggestedLabel}”`} <UiArrow direction="up" />
           </button>}
-          {!assistance.inserted && <button type="button" onClick={insertAnswers}>
+          {!brief && <button type="button" onClick={insertAnswers}>
             {t.add} <UiArrow direction="down" />
           </button>}
           {result.redesign && <p>{t.linkHint}</p>}
@@ -521,36 +547,40 @@ export function ContactForm({ locale, initialService, preselectionKey, showBuild
           </details>}
         </div>
       )}
-      {!review && lab?.pending && (
-        <div className={`${styles.options} ${styles.effect}`} role="group" aria-labelledby="contact-lab-effect">
-          <span id="contact-lab-effect">LAB⁺ / {effectNames[lab.pending]}</span>
-          <div className={styles.decisions}>
-            <button type="button" onClick={() => chooseEffect(true)}>{t.addEffect} <UiArrow direction="down" /></button>
-            <button type="button" onClick={() => chooseEffect(false)}>{t.skipEffect}</button>
-          </div>
-          {lab.tooLong && <p role="status">{t.effectTooLong}</p>}
-        </div>
-      )}
+      {!review && pending && <LabProposal locale={locale} state={state} ids={pending} choose={chooseEffect} tooLong={tooLong} />}
       <label className="full">
         <span><span id={`contact-${locale}-message-label`}>{t.fields.message} <i aria-hidden="true">*</i></span>
-          {assistance?.inserted && !assistance.review && !assistance.kept && !assistance.tooLong && (
+          {brief && assistance && !assistance.review && !assistance.kept && !assistance.tooLong && (
             <span className={styles.added} role="status">{t.added}</span>
           )}
         </span>
-        <textarea ref={textarea} aria-labelledby={`contact-${locale}-message-label`} name="message" rows={3} maxLength={4000}
+        <textarea ref={textarea} className={draft.parts.length ? styles.generated : undefined} aria-labelledby={`contact-${locale}-message-label`} name="message" rows={3} maxLength={4000}
           onChange={event => {
-            const message = event.currentTarget.value;
-            if (lab?.tooLong) setLab({ ...lab, tooLong: false });
-            if (review) {
-              if (review.edited) setReviewHint("checkPreview");
-              else if (assistance.inserted) setAssistance({ ...assistance, review: {
-                ...review, preview: proposeBrief(message, assistance.inserted, review.result.brief[locale]),
-              } });
-            } else if (result && !message) setAssistance({ result });
+            const field = event.currentTarget;
+            const next = editMessage(enquiry().form, field.value, field.selectionStart);
+            setTooLong(false);
+            setNotice(undefined);
+            if (review?.edited) setReviewHint("checkPreview");
+            if (review && !review.edited) next.assistance = { ...assistance, review: {
+              ...review, preview: propose(next, review.result, locale).message,
+            } };
+            else if (next.assistance?.tooLong) next.assistance = { ...next.assistance, tooLong: false };
+            update(next);
           }}
           required {...fieldProps("message")} />
         {fieldError("message") && <small id={`contact-${locale}-message-error`}>{fieldError("message")}</small>}
       </label>
+      {status !== "loading" && <DraftActions locale={locale} state={state} choose={chooseEffect} notice={notice} reset={() => {
+        const form = textarea.current?.form;
+        form?.reset();
+        resetBuilder();
+        setErrors({});
+        setStatus("idle");
+        turnstileToken.current = null;
+        submissionIdentity.current = null;
+        setTurnstileResetKey(key => key + 1);
+        form?.querySelector<HTMLInputElement>('[name="name"]')?.focus();
+      }} />}
       <label className="contact-honeypot" aria-hidden="true">
         <span>Website</span><input name="website" tabIndex={-1} autoComplete="off" />
       </label>

@@ -55,6 +55,8 @@ export const copy = {
     title: "Експерименти", grid: "Сітка", list: "Список", open: "Відкрити",
     prev: "Попередній експеримент", next: "Наступний експеримент", close: "Закрити",
     contact: "Хочу таку взаємодію",
+    add: "Додати до проєкту", added: "Додано", remove: "Прибрати", selected: "Обрано",
+    discuss: "Обговорити проєкт", enquiry: "До заявки", closeSelection: "Закрити добірку",
   },
   en: {
     lead: "Experiments in typography, motion and interaction on the web.",
@@ -62,5 +64,7 @@ export const copy = {
     title: "Experiments", grid: "Grid", list: "List", open: "Open",
     prev: "Previous experiment", next: "Next experiment", close: "Close",
     contact: "I’d like this effect",
+    add: "Add to project", added: "Added", remove: "Remove", selected: "Selected",
+    discuss: "Discuss my project", enquiry: "Go to enquiry", closeSelection: "Close selection",
   },
 };

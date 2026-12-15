@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { commit, enquiry } from "./enquiry";
 import { saveBuilderDraft } from "./builder-contact";
 import { prepareBuilderReturn } from "./scroll-restoration";
 import { isServiceSlug, type ServiceLocale } from "./services";
@@ -11,29 +12,13 @@ import styles from "./builder-entry.module.css";
 export type Source = "menu" | "services" | "form";
 export type Origin = { source: Source; suffix: string; service?: string };
 
-const storageKey = "hover:builder:v1";
 let launch: Origin | undefined;
 let position: number | undefined;
-let memory: unknown;
 
 export function clearBuilderSession() {
-  memory = undefined;
   launch = undefined;
   position = undefined;
-  try { sessionStorage.removeItem(storageKey); } catch { /* Storage is optional. */ }
-}
-
-export function saveBuilderSession(snapshot: unknown) {
-  memory = snapshot;
-  try { sessionStorage.setItem(storageKey, JSON.stringify(snapshot)); } catch { /* Memory is enough for navigation. */ }
-}
-
-export function builderSession(): unknown {
-  if (memory) return memory;
-  const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-  // A pasted link (or a new tab with a copied session) starts independently.
-  if (navigation?.type !== "reload" && navigation?.type !== "back_forward") return;
-  try { return JSON.parse(sessionStorage.getItem(storageKey) ?? "null"); } catch { return; }
+  if (enquiry().journey) commit({ journey: undefined }, false);
 }
 
 export function takeLaunch() {
@@ -63,10 +48,11 @@ export function BuilderEntry({ locale, source, className, label, closeMenu, chil
       data-builder-entry={source} className={className} aria-label={label}
       onNavigate={() => {
         closeMenu?.();
-        saveBuilderDraft();
+        saveBuilderDraft("builder");
         clearBuilderSession();
         const service = new URLSearchParams(location.search).get("service");
         launch = { source, suffix: location.pathname.slice(3), service: isServiceSlug(service) ? service : undefined };
+        commit({ journey: { step: 1, answers: { features: [] }, origin: launch } }, false);
         const opener = document.querySelector(`[data-builder-entry="${source}"]`);
         position = source === "menu" ? window.scrollY : opener?.getBoundingClientRect().top;
         setReturnFocus(location.pathname, source);

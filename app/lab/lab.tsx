@@ -1,14 +1,14 @@
 "use client";
 
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useRouter } from "next/navigation";
 import type { SiteLocale } from "../site-chrome";
-import { stageLabEffect } from "../lab-contact";
-import { prepareBuilderReturn, rememberScrollPosition } from "../scroll-restoration";
-import { ActionButtonArrow, UiArrow } from "../ui-arrow";
+import { useLabSelection } from "../lab-contact";
+import { rememberScrollPosition } from "../scroll-restoration";
+import { UiArrow } from "../ui-arrow";
 import { isExperiment, names, type ExperimentId } from "./experiments";
 import { copy, ids, registry } from "./registry";
 import { Knot } from "./scenes";
+import { Check, DemoActions, Selection } from "./selection";
 import s from "./lab.module.css";
 
 const motionQuery = "(prefers-reduced-motion: reduce)";
@@ -64,7 +64,6 @@ function navigate(id: ExperimentId | null, push = false) {
 function Demo({ id, locale, paused, toggle }: {
   id: ExperimentId; locale: SiteLocale; paused: boolean; toggle: () => void;
 }) {
-  const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const [values, setValues] = useState<Partial<Record<ExperimentId, string | number>>>({});
   const t = copy[locale];
@@ -76,12 +75,6 @@ function Demo({ id, locale, paused, toggle }: {
     if (history.state?.labOpener) history.back();
     else navigate(null);
   };
-  const contact = () => {
-    stageLabEffect(id);
-    prepareBuilderReturn("/" + locale, ".contact-form-wrap");
-    router.push("/" + locale + "#contact", { scroll: false });
-  };
-
   useLayoutEffect(() => {
     const node = dialog.current!;
     node.showModal();
@@ -126,7 +119,7 @@ function Demo({ id, locale, paused, toggle }: {
         </div>
         <div className={s.info}>
           <p>{description[locale]}</p>
-          <button type="button" data-lab-contact className={s.action} onClick={contact}>{t.contact}<ActionButtonArrow /></button>
+          <DemoActions locale={locale} id={id} />
         </div>
       </div>
     </dialog>
@@ -138,6 +131,7 @@ let previousList = false;
 export function Lab({ locale }: { locale: SiteLocale }) {
   const t = copy[locale];
   const [list, setList] = useState(() => previousList);
+  const selection = useLabSelection();
   const prefersStill = useSyncExternalStore(observeMotion, reduced, () => true);
   const [override, setOverride] = useState<boolean>();
   const paused = override ?? prefersStill;
@@ -185,25 +179,30 @@ export function Lab({ locale }: { locale: SiteLocale }) {
             ))}
           </div>
         </div>
-        <div className={s.gallery} data-view={list ? "list" : "grid"}>
-          {ids.map(id => {
-            const { Scene, category } = registry[id];
-            return (
-              <button key={id} className={s.card} type="button" data-experiment={id}
-                aria-label={`${t.open} ${names[id]} · ${category[locale]}`} aria-haspopup="dialog"
-                onClick={() => navigate(id, true)}>
-                <span className={s.art} aria-hidden="true">
-                  <Scene preview locale={locale} paused={paused} suspended={!!active} />
-                </span>
-                <span className={s.expand} aria-hidden="true">
-                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
-                    <path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5" />
-                  </svg>
-                </span>
-                <span className={s.caption}><span>{names[id]}</span><span>{category[locale]}</span></span>
-              </button>
-            );
-          })}
+        <div>
+          <div className={s.gallery} data-view={list ? "list" : "grid"}>
+            {ids.map(id => {
+              const { Scene, category } = registry[id];
+              const selected = selection.includes(id);
+              return (
+                <button key={id} className={s.card} type="button" data-experiment={id}
+                  data-lab-selected={selected}
+                  aria-label={`${t.open} ${names[id]} · ${category[locale]}${selected ? " · " + t.added : ""}`} aria-haspopup="dialog"
+                  onClick={() => navigate(id, true)}>
+                  <span className={s.art} aria-hidden="true">
+                    <Scene preview locale={locale} paused={paused} suspended={!!active} />
+                  </span>
+                  <span className={s.expand} aria-hidden="true">
+                    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5">
+                      <path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5" />
+                    </svg>
+                  </span>
+                  <span className={s.caption}><span>{names[id]}{selected && <Check />}</span><span>{category[locale]}</span></span>
+                </button>
+              );
+            })}
+          </div>
+          <Selection locale={locale} selection={selection} suspended={!!active} />
         </div>
       </section>
       {active && <Demo id={active} locale={locale} paused={paused} toggle={toggle} />}
