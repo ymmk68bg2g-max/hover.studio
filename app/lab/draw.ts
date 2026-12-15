@@ -55,7 +55,6 @@ export function lightKnot(
   }).sort((a, b) => a.z - b.z);
 
   ctx.lineWidth = clamp(scale * .033, 1.05, 4.2);
-  ctx.fillStyle = "#100f0f";
   for (const ring of rings) {
     const light = .49 + .51 * clamp((ring.z + 2.35) / 3.6);
     ctx.strokeStyle = `rgb(${Math.round(255 * light)},${Math.round(74 * light)},${Math.round(23 * light)})`;
@@ -113,11 +112,14 @@ export function letters(ctx: Context, w: number, h: number, x: number, y: number
       ctx.save();
       ctx.translate(start + sx * glyph.left, baseline + row * step);
       ctx.scale(sx * glyph.stretch, sy * glyph.height);
-      if (row === 0) ctx.fillText(glyph.char, 0, 0);
-      else {
-        ctx.lineWidth = Math.max(.56, 1.05 / sx);
+      if (row !== 0) {
+        // Inter Tight has overlapping paths in glyphs such as R. Paint over
+        // their internal seams, leaving only the outer half of the stroke.
+        ctx.lineWidth = 2 * Math.max(.56, 1.05 / sx);
         ctx.strokeText(glyph.char, 0, 0);
+        ctx.fillStyle = accent;
       }
+      ctx.fillText(glyph.char, 0, 0);
       ctx.restore();
     }
     start += sx * glyph.advance + gap;

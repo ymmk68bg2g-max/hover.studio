@@ -62,7 +62,12 @@
   text-wrap: balance;
 }
 .sculpture { position: absolute; inset: 0 0 0 45%; }
-.knot { position: absolute; inset: 0 0 max(52px, 9%); }
+.knot {
+  position: absolute;
+  inset: 0 0 max(52px, 9%);
+  isolation: isolate;
+  background: var(--ink);
+}
 .canvas, .reveal, .fallback {
   position: absolute;
   inset: 0;
