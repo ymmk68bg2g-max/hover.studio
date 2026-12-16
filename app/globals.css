@@ -846,6 +846,11 @@ button {
   .site-header > .wordmark {
     font-size: 1.25rem;
   }
+
+  .header-cta .ui-arrow {
+    width: var(--header-nav-size);
+    height: var(--header-nav-size);
+  }
 }
 
 @media (min-width: 1440px) {
