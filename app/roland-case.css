@@ -42,10 +42,7 @@
 
 .roland-screen figcaption,
 .roland-model-list span {
-  color: #63635d;
-  font-family: "IBM Plex Mono", Consolas, monospace;
-  font-size: clamp(0.6875rem, 1.1vw, 0.8125rem);
-  line-height: 1.5;
+  color: var(--shell-meta-light);
 }
 
 .roland-screen figcaption {

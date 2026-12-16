@@ -60,6 +60,15 @@ test("Website care renders five localised disclosures with a consistent language
   }
 });
 
+test("client labels and testimonials use the shared text roles in both languages", async () => {
+  for (const locale of locales) {
+    const { html } = await render(`/${locale}`);
+    const section = html.match(/<section[^>]*id="clients"[^>]*>[\s\S]*?<\/section>/)?.[0] ?? "";
+    assert.match(section, /<p class="[^"]*\bcontent-meta\b[^"]*"><span aria-hidden="true">09 \//);
+    assert.match(section, /<blockquote class="[^"]*\bsection-quote\b/);
+  }
+});
+
 test("LAB has three real previews, shared navigation and footer, with no gallery media on home", async () => {
   for (const locale of locales) {
     const { html, response } = await render(`/${locale}/lab`);

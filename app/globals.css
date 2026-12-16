@@ -847,10 +847,6 @@ button {
   margin-bottom: 5.5rem;
   padding-top: 0.8rem;
   border-top: 1px solid var(--line);
-  color: var(--grey);
-  font-family: "IBM Plex Mono", monospace;
-  font-size: 0.7rem;
-  letter-spacing: 0.02em;
 }
 
 .section-label span:last-child:not(:first-child) {
@@ -2014,9 +2010,6 @@ button {
 
 .featured-phase-index {
   color: var(--active);
-  font-family: "IBM Plex Mono", Consolas, monospace;
-  font-size: 0.8125rem;
-  line-height: 1.45;
 }
 
 .featured-phases .content-meta {
@@ -2385,7 +2378,6 @@ body:has(.featured-lightbox) [data-slot="dialog-overlay"] {
 .care-poster ::selection { background: var(--ink); color: var(--active); }
 
 .care .section-label {
-  font: 400 clamp(12px, 0.9cqi, 18px)/1.38 "IBM Plex Mono", Consolas, monospace;
   margin-bottom: 4.4cqi;
   padding-top: clamp(10px, 0.86cqi, 22px);
   border-color: rgb(16 16 16 / 38%);
@@ -2453,10 +2445,6 @@ body:has(.featured-lightbox) [data-slot="dialog-overlay"] {
 .care-item h3 {
   display: flex;
   flex: 1;
-}
-
-.care-number {
-  font: 400 var(--content-meta-size)/1.45 "IBM Plex Mono", Consolas, monospace;
 }
 
 .care-trigger {
@@ -4054,46 +4042,54 @@ body:has(.featured-lightbox) [data-slot="dialog-overlay"] {
   align-items: start;
 }
 
+.case-page-yevai .case-result {
+  container: yevai-results / inline-size;
+}
+
 .yevai-result-facts {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  margin-bottom: 6rem;
+  grid-template-columns: minmax(0, 1fr);
+  margin-bottom: 4rem;
   border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
 }
 
 .yevai-result-facts > div {
-  min-height: 12rem;
-  padding: 1.25rem 1.25rem 1.5rem 0;
-  border-right: 1px solid var(--line);
-}
-
-.yevai-result-facts > div + div {
-  padding-left: 1.25rem;
-}
-
-.yevai-result-facts > div:last-child {
-  border-right: 0;
-}
-
-.yevai-result-facts span,
-.yevai-result-facts p {
-  color: var(--grey);
-  font-family: "IBM Plex Mono", monospace;
-  font-size: 0.65rem;
+  padding-block: 1.25rem 1.5rem;
+  border-bottom: 1px solid var(--line);
 }
 
 .yevai-result-facts strong {
-  display: block;
-  margin-top: 3.5rem;
-  font-size: clamp(1.5rem, 2.4vw, 2.8rem);
-  font-weight: 500;
-  letter-spacing: -0.045em;
-  overflow-wrap: anywhere;
+  margin-top: 1rem;
 }
 
 .yevai-result-facts p {
   margin: 0.8rem 0 0;
+}
+
+/* Leave room for the longest metric in both languages, including ПОРТФОЛІО. */
+@container yevai-results (21rem <= width < 57rem) {
+  .yevai-result-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .yevai-result-facts > div { min-height: 10rem; }
+  .yevai-result-facts > div:nth-child(odd) {
+    padding-right: 1rem;
+    border-right: 1px solid var(--line);
+  }
+  .yevai-result-facts > div:nth-child(even) { padding-left: 1rem; }
+  .yevai-result-facts strong { margin-top: 2.5rem; }
+}
+
+@container yevai-results (min-width: 57rem) {
+  .yevai-result-facts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-bottom: 6rem;
+  }
+  .yevai-result-facts > div { min-height: 12rem; }
+  .yevai-result-facts > div:not(:last-child) {
+    padding-right: 1rem;
+    border-right: 1px solid var(--line);
+  }
+  .yevai-result-facts > div + div { padding-left: 1rem; }
+  .yevai-result-facts strong { margin-top: 3.5rem; }
 }
 
 .yevai-result-visual {
@@ -4515,7 +4511,6 @@ body:has(.featured-lightbox) [data-slot="dialog-overlay"] {
 
   .section-label {
     margin-bottom: 3.5rem;
-    font-size: 0.62rem;
   }
 
   .section-label span:last-child:not(:first-child) {
@@ -5042,13 +5037,16 @@ body:has(.featured-lightbox) [data-slot="dialog-overlay"] {
 
   .footer-top {
     display: block;
+    container-type: inline-size;
   }
 
   .footer-brand {
     display: block;
     margin-bottom: 3rem;
-    font-size: clamp(3.2rem, 15vw, 5.5rem);
-    overflow-wrap: anywhere;
+    /* Fit the actual column, including while the fallback font is visible. */
+    font-size: min(13vw, 5.5rem);
+    font-size: min(14.5cqi, 5.5rem);
+    white-space: nowrap;
   }
 
   .footer-top > a:last-child {
@@ -5386,33 +5384,6 @@ body:has(.featured-lightbox) [data-slot="dialog-overlay"] {
   .yevai-vezebus-presentation img {
     height: auto;
     object-fit: contain;
-  }
-
-  .yevai-result-facts {
-    grid-template-columns: 1fr 1fr;
-    margin-bottom: 4rem;
-  }
-
-  .yevai-result-facts > div {
-    min-height: 10rem;
-    padding-left: 1rem;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .yevai-result-facts > div:nth-child(even) {
-    padding-left: 1rem;
-    border-right: 0;
-  }
-
-  .yevai-result-facts > div:nth-last-child(-n + 2) {
-    border-bottom: 0;
-  }
-
-  .yevai-result-facts strong {
-    margin-top: 2.5rem;
-    font-size: clamp(1.25rem, 5.5vw, 1.45rem);
-    overflow-wrap: normal;
-    word-break: normal;
   }
 
   .yevai-result-link {
@@ -6604,9 +6575,7 @@ body:has(.featured-lightbox) [data-slot="dialog-overlay"] {
 .sf-structure-support,
 .sf-structure-cta,
 .sf-system-item > h3,
-.sf-swatch strong,
-.sf-result-facts > div > span,
-.sf-result-facts p {
+.sf-swatch strong {
   font-family: "IBM Plex Mono", monospace;
   font-size: 0.7rem;
   font-weight: 400;
@@ -6728,21 +6697,12 @@ body:has(.featured-lightbox) [data-slot="dialog-overlay"] {
   border-bottom: 1px solid var(--line);
 }
 
-.sf-result-facts > div > span {
-  color: #686863;
-}
-
 .sf-result-facts strong {
-  display: block;
   margin: 1.5rem 0 0.75rem;
-  font-size: clamp(1.5rem, 3vw, 2.75rem);
-  font-weight: 500;
-  letter-spacing: -0.04em;
 }
 
 .sf-result-facts p {
   margin: 0;
-  color: #686863;
 }
 
 .sf-responsive-screens {
@@ -7050,6 +7010,16 @@ body:has(.featured-lightbox) [data-slot="dialog-overlay"] {
   line-height: 1.45;
 }
 
+/* Case metrics use the lead scale, with the weight of a subheading. */
+:is(.sc-result-facts, .sf-result-facts, .yevai-result-facts, .bp-result-facts) strong {
+  display: block;
+  font-size: var(--content-lead-size);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+}
+
 .project-actions a,
 .project-actions > span[aria-disabled="true"],
 .service-row > .service-price,
@@ -7077,6 +7047,10 @@ body:has(.featured-lightbox) [data-slot="dialog-overlay"] {
   --shell-meta-dark: #9c9c97;
 }
 
+.care-number,
+.featured-phase-index,
+.roland-screen figcaption,
+.roland-model-list span,
 .content-meta,
 .section-label,
 .project-meta > p,
@@ -7324,18 +7298,5 @@ body:has(.featured-lightbox) [data-slot="dialog-overlay"] {
 
   .cap-mobile .cmd-control {
     margin-right: 0.2rem;
-  }
-
-  .case-page-yevai .yevai-result-facts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .case-page-yevai .yevai-result-facts > div {
-    min-width: 0;
-  }
-
-  .case-page-yevai .yevai-result-facts strong,
-  .case-page-yevai .yevai-result-facts p {
-    overflow-wrap: anywhere;
   }
 }

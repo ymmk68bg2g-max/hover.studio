@@ -17,17 +17,6 @@
   margin-top: clamp(2.5rem, 4vw, 4rem);
 }
 
-.case-page-yevai .yevai-result-facts strong {
-  font-size: clamp(1.1rem, 2vw, 1.9rem);
-  font-weight: 500;
-  letter-spacing: normal;
-  line-height: 1.15;
-}
-
-.case-page-yevai .yevai-result-facts p {
-  font-size: 0.65rem;
-}
-
 .case-page-yevai .yevai-art-composition li {
   font-size: var(--section-meta-size);
   font-weight: 400;
@@ -35,8 +24,3 @@
   line-height: 1.45;
 }
 
-@media (max-width: 760px) {
-  .case-page-yevai .yevai-result-facts strong {
-    font-size: 1.5rem;
-  }
-}

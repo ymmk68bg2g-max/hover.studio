@@ -166,7 +166,7 @@ export function ClientsSection({ locale, clients, testimonials, repeatSingleRevi
     >
       <div className={styles.composition}>
         <header className={styles.intro}>
-          <p className={styles.sectionLabel}><span aria-hidden="true">09 / </span>{text.label}</p>
+          <p className={`${styles.sectionLabel} content-meta`}><span aria-hidden="true">09 / </span>{text.label}</p>
           <h2 className={styles.title} id="clients-heading">{text.title}</h2>
           <p className={styles.description}>{text.description}</p>
         </header>
@@ -185,7 +185,7 @@ export function ClientsSection({ locale, clients, testimonials, repeatSingleRevi
               data-transition={hasControls ? transition.phase : "idle"}
               style={{ "--slide-direction": transition.direction } as CSSProperties}
             >
-              <blockquote className={styles.quote}>
+              <blockquote className={`${styles.quote} section-quote`}>
                 {active.quote.split("\n\n").map((paragraph, index) => <p key={index}>{paragraph}</p>)}
               </blockquote>
               <figcaption className={styles.attribution}>

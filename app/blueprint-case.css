@@ -190,7 +190,7 @@
 .case-page-blueprint .bp-result-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 3rem; border-top: 1px solid var(--line); }
 .bp-result-facts > div { min-width: 0; padding: 1.25rem 1.25rem 1.25rem 0; border-bottom: 1px solid var(--line); }
 .bp-result-facts > div + div { padding-left: 1.25rem; border-left: 1px solid var(--line); }
-.case-page-blueprint .bp-result-facts strong { display: block; margin: 1.5rem 0 0.8rem; font-size: clamp(1.1rem, 2vw, 1.9rem); font-weight: 500; letter-spacing: normal; line-height: 1.15; }
+.case-page-blueprint .bp-result-facts strong { margin: 1.5rem 0 0.8rem; }
 .case-page-blueprint .bp-result-facts p { margin: 0; }
 
 @media (max-width: 1100px) {
@@ -215,5 +215,5 @@
   .bp-edition-includes > li { font-size: 12px; }
   .case-page-blueprint .bp-result-facts { grid-template-columns: minmax(0, 1fr); margin-top: 2rem; }
   .bp-result-facts > div + div { padding-left: 0; border-left: 0; }
-  .case-page-blueprint .bp-result-facts strong { margin-top: 1rem; font-size: 1.5rem; }
+  .case-page-blueprint .bp-result-facts strong { margin-top: 1rem; }
 }

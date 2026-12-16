@@ -19,7 +19,6 @@
 
 .intro { grid-area: intro; min-width: 0; }
 
-.sectionLabel,
 .eyebrow,
 .counter,
 .caseLink,
@@ -31,7 +30,6 @@
   line-height: 1.5;
 }
 
-.sectionLabel,
 .eyebrow,
 .counter,
 .translation { color: #686863; }
@@ -102,13 +100,6 @@
 }
 
 .quote {
-  margin: 0;
-  max-inline-size: 55ch;
-  font-family: "Inter Tight", "Arial Narrow", Arial, sans-serif;
-  font-size: 1.625rem;
-  font-weight: 400;
-  letter-spacing: normal;
-  line-height: 1.45;
   overflow-wrap: anywhere;
 }
 
@@ -258,7 +249,6 @@
   .description { max-inline-size: 60ch; }
   .review { padding: 1.5rem 0 0; border-left: 0; border-top: 1px solid var(--line); }
   .reviewHeader { margin-bottom: 1.75rem; }
-  .quote { max-inline-size: 55ch; }
   .brands { max-width: 37.5rem; }
   .logoGrid { max-width: 28rem; }
 }
@@ -267,7 +257,6 @@
   .section { padding: 5rem 1.1rem; }
   .composition { gap: 2.5rem; }
   .title { margin: 1.5rem 0 1.5rem; }
-  .quote { font-size: 1.375rem; line-height: 1.45; }
   .attribution { align-items: flex-start; gap: 0.875rem; margin-top: 1.75rem; }
   .reviewFooter { gap: 1.25rem; margin-top: 1.75rem; }
   .caseLinks { gap: 0.75rem 1rem; }

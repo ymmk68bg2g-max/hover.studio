@@ -421,7 +421,6 @@
 }
 @media (max-width: 760px) {
   .page { --pad: 1.1rem; }
-  :global(body):has(.page) :global(.footer-brand) { font-size: min(13.8vw, 5.5rem); }
   .main { padding-top: 4.5rem; }
 }
 @media (max-width: 690px) {
