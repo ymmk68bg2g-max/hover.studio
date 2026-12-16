@@ -3,12 +3,12 @@
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { SiteLocale } from "../site-chrome";
 import { useLabSelection } from "../lab-contact";
-import { rememberScrollPosition } from "../scroll-restoration";
+import { navigateToAnchor, rememberScrollPosition } from "../scroll-restoration";
 import { UiArrow } from "../ui-arrow";
 import { isExperiment, names, type ExperimentId } from "./experiments";
 import { copy, ids, registry } from "./registry";
 import { Knot } from "./scenes";
-import { Check, DemoActions, Selection } from "./selection";
+import { Check, DemoActions, restoreSelection, Selection, type SelectionOrigin } from "./selection";
 import s from "./lab.module.css";
 
 const motionQuery = "(prefers-reduced-motion: reduce)";
@@ -50,11 +50,12 @@ function currentDemo() {
   const id = location.hash.slice(1);
   return isExperiment(id) ? id : null;
 }
-function navigate(id: ExperimentId | null, push = false) {
+type DemoOpener = { id: ExperimentId; y?: number; origin?: SelectionOrigin };
+function navigate(id: ExperimentId | null, push = false, origin?: SelectionOrigin) {
   const path = location.pathname + location.search + (id ? "#" + id : "");
-  if (push) {
+  if (push && id) {
     rememberScrollPosition();
-    history.pushState({ labOpener: id }, "", path);
+    history.pushState({ labOpener: { id, y: scrollY, origin } }, "", path);
   } else {
     history.replaceState({ labOpener: history.state?.labOpener }, "", path);
   }
@@ -140,20 +141,28 @@ export function Lab({ locale }: { locale: SiteLocale }) {
   const paused = override ?? prefersStill;
   const toggle = () => setOverride(!paused);
   const active = useSyncExternalStore(observeDemo, currentDemo, () => null);
-  const opener = useRef<{ id: ExperimentId; y?: number } | null>(null);
+  const opener = useRef<DemoOpener | null>(null);
   useLayoutEffect(() => {
     if (active) {
       const from = history.state?.labOpener;
-      opener.current = from && isExperiment(from) ? { id: from, y: scrollY } : { id: active };
+      opener.current = from && isExperiment(from.id) ? from : { id: active };
     } else if (opener.current) {
-      const { id, y } = opener.current;
+      const { id, y, origin } = opener.current;
       opener.current = null;
+      if (location.pathname !== `/${locale}/lab`) return;
+      if (y !== undefined) window.scrollTo({ top: y, behavior: "instant" });
+      if (origin && restoreSelection(id, origin, selection)) return;
       const card = document.querySelector<HTMLButtonElement>(`[data-experiment="${id}"]`);
       card?.focus({ preventScroll: true });
       if (y === undefined) card?.scrollIntoView({ block: "center", behavior: "instant" });
-      else window.scrollTo({ top: y, behavior: "instant" });
+      else if (origin && card) {
+        // The empty tray is gone. Keep Back's scroll restoration from pulling
+        // the focused gallery card off screen again. The URL stays unchanged.
+        card.scrollIntoView({ block: "center", behavior: "instant" });
+        navigateToAnchor(location.href);
+      }
     }
-  }, [active]);
+  }, [active, locale, selection]);
 
   return (
     <main id="main" className={s.main} data-floating-contact-blocker>
@@ -207,7 +216,8 @@ export function Lab({ locale }: { locale: SiteLocale }) {
               );
             })}
           </div>
-          <Selection locale={locale} selection={selection} suspended={!!active} />
+          <Selection locale={locale} selection={selection} suspended={!!active}
+            onOpen={(id, origin) => navigate(id, true, origin)} />
         </div>
       </section>
       {active && <Demo id={active} locale={locale} paused={paused} toggle={toggle} />}
