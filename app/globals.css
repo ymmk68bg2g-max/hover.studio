@@ -2090,14 +2090,12 @@ body:has(.featured-lightbox) [data-slot="dialog-overlay"] {
 .featured-lightbox[data-zoomed="true"] .featured-lightbox-media > img,
 .featured-lightbox[data-zoomed="true"] .featured-lightbox-media > svg { max-width: none; max-height: none; }
 
-.featured-detail > div,
-.care-copy > div {
+.featured-detail > div {
   display: grid;
   align-content: start;
 }
 
-.featured-detail > div:not(.featured-summary) > span,
-.care-copy > div > span {
+.featured-detail > div:not(.featured-summary) > span {
   padding: 0.75rem 0;
   border-bottom: 1px solid var(--line);
 }
@@ -2368,35 +2366,207 @@ body:has(.featured-lightbox) [data-slot="dialog-overlay"] {
 }
 
 .care {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: 53% 47%;
   background: var(--active);
-  min-height: calc(100svh + 8.75rem - var(--anchor-offset) - 2rem);
+  color: var(--ink);
+  --care-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.care ::selection { background: var(--ink); color: var(--paper); }
+.care-poster,
+.care-details {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(37px, 4.75cqi, 115px) clamp(24px, 3.15cqi, 88px);
+}
+
+.care-poster ::selection { background: var(--ink); color: var(--active); }
 
 .care .section-label {
-  border-color: rgba(16, 16, 16, 0.35);
-  color: var(--ink);
+  font: 400 clamp(12px, 0.9cqi, 18px)/1.38 "IBM Plex Mono", Consolas, monospace;
+  margin-bottom: 4.4cqi;
+  padding-top: clamp(10px, 0.86cqi, 22px);
+  border-color: rgb(16 16 16 / 38%);
 }
 
-.care-grid {
+.care-title {
+  margin: 0 0 0 -0.038em;
+  font-size: 8.31cqi;
+  line-height: 0.94;
+  letter-spacing: -0.05em;
+  font-weight: 500;
+}
+
+.care-title:lang(en) { font-size: 7.22cqi; }
+.care-title span { display: block; }
+
+.care-art {
+  display: flex;
+  align-items: center;
+  gap: 2cqi;
+  padding-top: 3.35cqi;
+  font-size: 2.25cqi;
+}
+
+.care-loop {
+  width: 56%;
+  aspect-ratio: 468 / 208;
+  margin-left: -0.55cqi;
+  background: url("/images/care-loop.svg") center / contain no-repeat;
+  transition: transform 700ms var(--care-ease);
+}
+
+.care-rule {
+  flex: 1;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.4;
+}
+
+.care-details {
+  --care-indent: calc(2.24 * var(--content-subheading-size));
+  gap: clamp(2rem, 3.3333cqi, 3.5rem);
+  background: var(--ink);
+  color: var(--active);
+}
+
+.care .care-intro {
+  max-inline-size: 35ch;
+  text-wrap: pretty;
+}
+
+.care-list {
+  --care-line: color-mix(in srgb, var(--paper) 20%, transparent);
   display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
-  gap: 9vw;
+  flex: auto;
+  border-bottom: 1px solid var(--care-line);
 }
 
-.care-grid h2 {
-  max-width: 50rem;
-  margin: 0;
+.care-item {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--care-line);
 }
 
-.care-copy > p {
-  margin: 0 0 4rem;
+.care-item h3 {
+  display: flex;
+  flex: 1;
 }
 
-.care-copy > div > span.content-meta {
-  border-color: rgba(16, 16, 16, 0.35);
-  color: var(--ink);
+.care-number {
+  font: 400 var(--content-meta-size)/1.45 "IBM Plex Mono", Consolas, monospace;
+}
+
+.care-trigger {
+  display: grid;
+  grid-template-columns: var(--care-indent) minmax(0, 1fr) 0.92em;
+  align-items: center;
+  width: 100%;
+  padding: clamp(0.9375rem, 1.18cqi, 1.625rem) 0;
+  text-align: left;
+  cursor: pointer;
+  scroll-margin-block: calc(var(--anchor-offset) + 1rem) 6rem;
+  transition: padding-bottom 350ms var(--care-ease);
+}
+
+.care-name {
+  padding-right: 0.4em;
+  color: var(--paper);
+  transition: color 200ms ease, transform 320ms var(--care-ease);
+}
+
+.care-trigger:focus-visible { outline-offset: 2px; }
+.care-trigger[aria-expanded="true"] { padding-bottom: 0.625rem; }
+.care-trigger[aria-expanded="true"] .care-name,
+.care-trigger:focus-visible .care-name { color: var(--active); }
+.care-trigger .care-plus { width: 0.88em; height: 0.88em; }
+
+@media (hover: hover) {
+  .care-trigger:hover .care-name { color: var(--active); }
+}
+
+.care-plus {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 0.72em;
+  height: 0.72em;
+  transition: transform 400ms var(--care-ease);
+}
+
+.care-plus::before,
+.care-plus::after {
+  content: "";
+  grid-area: 1 / 1;
+  width: 100%;
+  height: max(1.5px, 0.068em);
+  background: currentColor;
+}
+
+.care-plus::after {
+  transform: rotate(90deg);
+  transition: transform 380ms var(--care-ease);
+}
+
+.care-trigger[aria-expanded="true"] .care-plus,
+.care-trigger[aria-expanded="true"] .care-plus::after { transform: rotate(180deg); }
+
+.care-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  opacity: 0;
+  transition: grid-template-rows 450ms var(--care-ease), opacity 250ms, visibility 450ms;
+}
+
+.care-panel[aria-hidden="false"] {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  opacity: 1;
+}
+
+.care-panel > div { min-height: 0; overflow: hidden; }
+
+.care-panel p {
+  max-inline-size: 42ch;
+  margin: 0 2.8cqi 1.375rem var(--care-indent);
+  color: var(--paper);
+  text-wrap: pretty;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .care-art:hover .care-loop { transform: rotate(-3deg) scale(1.025); }
+  .care-trigger:hover .care-name { transform: translateX(0.16em); }
+  .care-trigger[aria-expanded="false"]:hover .care-plus { transform: rotate(90deg); }
+}
+
+@media (max-width: 1100px) {
+  .care-details { gap: 2rem; }
+}
+
+@media (min-width: 761px) and (max-width: 1050px) {
+  .care { grid-template-columns: 1fr 1fr; }
+  .care-title { font-size: 7.7cqi; }
+  .care-title:lang(en) { font-size: 6.66cqi; }
+  /* Keep the tablet poster spacing independent of the open disclosure. */
+  .care-art { margin-top: clamp(0px, 27rem - 45cqi, 6rem); }
+  .care-loop { width: 80%; }
+}
+
+@media (max-width: 760px) {
+  .care { display: block; }
+  .care-poster,
+  .care-details { padding: clamp(30px, 7cqi, 44px) clamp(17px, 5cqi, 32px); }
+  .care .section-label { margin-bottom: 8.5cqi; }
+  .care-title { font-size: 16cqi; }
+  .care-title:lang(en) { font-size: 13.95cqi; }
+  .care-art { padding-top: 7.5cqi; gap: 4cqi; font-size: 5cqi; }
+  .care-loop { width: 45%; margin-left: -1.2cqi; }
+  .care-details { gap: 1.75rem; }
+  .care-trigger { padding-block: 1.125rem; }
+  .care-panel p { margin-right: 0.5em; margin-bottom: 1.125rem; }
 }
 
 .contact {
@@ -4809,18 +4979,6 @@ body:has(.featured-lightbox) [data-slot="dialog-overlay"] {
 
   .service-row[aria-expanded="true"] .price-amount {
     color: var(--ink);
-  }
-
-  .care-grid {
-    display: block;
-  }
-
-  .care {
-    min-height: calc(100svh + 6.5rem - var(--anchor-offset) - 2rem);
-  }
-
-  .care-grid h2 {
-    margin-bottom: 4rem;
   }
 
   .contact-grid {

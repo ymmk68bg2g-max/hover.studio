@@ -114,9 +114,15 @@ const content = {
     },
     care: {
       label: "08 / WEBSITE CARE",
-      headline: "LAUNCH IS NOT THE END OF THE WORK.",
+      headline: ["LAUNCH IS", "NOT THE END", "OF THE WORK."],
       body: "HOVER can continue developing the site after launch — without turning a finished product into a forgotten file.",
-      items: ["CONTENT UPDATES", "NEW PAGES", "PERFORMANCE", "ONGOING DEVELOPMENT", "ANALYTICS SUPPORT"],
+      items: [
+        ["Content updates", "We update prices, photos and service descriptions as your offer changes."],
+        ["New pages", "We build a page for a new product or a dedicated campaign."],
+        ["Performance", "We find what slows the site down and measure load times after each change."],
+        ["Ongoing development", "We add features such as appointment booking or a CRM integration."],
+        ["Analytics support", "We check that analytics records form submissions and clicks on contact links."],
+      ],
     },
   },
   ua: {
@@ -199,9 +205,15 @@ const content = {
     },
     care: {
       label: "08 / ПІДТРИМКА САЙТУ",
-      headline: "ЗАПУСК — НЕ КІНЕЦЬ РОБОТИ.",
+      headline: ["ЗАПУСК —", "НЕ КІНЕЦЬ", "РОБОТИ."],
       body: "Після запуску HOVER може продовжувати розвиток сайту — щоб готовий продукт не перетворився на забутий файл.",
-      items: ["ОНОВЛЕННЯ КОНТЕНТУ", "НОВІ СТОРІНКИ", "ШВИДКОДІЯ", "ПОДАЛЬША РОЗРОБКА", "ПІДТРИМКА АНАЛІТИКИ"],
+      items: [
+        ["Оновлення контенту", "Оновлюємо ціни, фото й описи послуг, коли змінюється ваша пропозиція."],
+        ["Нові сторінки", "Готуємо сторінку для нового продукту або окремої рекламної кампанії."],
+        ["Швидкодія", "Знаходимо, що сповільнює сайт, і перевіряємо швидкість після змін."],
+        ["Подальша розробка", "Додаємо потрібні функції, наприклад запис на консультацію чи інтеграцію з CRM."],
+        ["Підтримка аналітики", "Перевіряємо, чи фіксує аналітика заявки з форми та кліки на контакти."],
+      ],
     },
   },
 } as const;
@@ -216,6 +228,64 @@ function SectionLabel({ children, side }: { children: string; side?: ReactNode }
       <span>{children}</span>
       {side && <span>{side}</span>}
     </div>
+  );
+}
+
+function CareSection({ locale }: { locale: Locale }) {
+  const care = content[locale].care;
+  const [active, setActive] = useState<number | null>(0);
+
+  return (
+    <section id="care" className="care" data-scroll-region="care" aria-labelledby="care-heading">
+      <div className="care-poster">
+        <SectionLabel>{care.label}</SectionLabel>
+        <h2 className="care-title reveal" id="care-heading">
+          {care.headline.map((line, index) => <span key={line}>{index > 0 && " "}{line}</span>)}
+        </h2>
+        <div className="care-art reveal" aria-hidden="true">
+          <span className="care-loop" />
+          <span className="care-rule" />
+          <span className="care-plus" />
+        </div>
+      </div>
+      <div className="care-details">
+        <p className="care-intro section-lead reveal">{care.body}</p>
+        <div className="care-list reveal">
+          {care.items.map(([title, description], index) => {
+            const expanded = active === index;
+            const id = `care-${index + 1}`;
+            return (
+              <div className="care-item" key={id}>
+                <h3>
+                  <button
+                    type="button"
+                    className="care-trigger content-subheading"
+                    id={`${id}-trigger`}
+                    data-language-disclosure={id}
+                    aria-expanded={expanded}
+                    aria-controls={`${id}-panel`}
+                    onClick={() => setActive(current => current === index ? null : index)}
+                  >
+                    <span className="care-number" aria-hidden="true">0{index + 1}</span>
+                    <span className="care-name">{title}</span>
+                    <span className="care-plus" aria-hidden="true" />
+                  </button>
+                </h3>
+                <div
+                  className="care-panel"
+                  id={`${id}-panel`}
+                  role="region"
+                  aria-labelledby={`${id}-trigger`}
+                  aria-hidden={!expanded}
+                >
+                  <div><p className="section-body">{description}</p></div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -586,13 +656,7 @@ export function HoverSite({ locale }: { locale: Locale }) {
           <p className="section-body service-disclaimer reveal">{t.services.disclaimer}</p>
         </section>
 
-        <section id="care" className="care section-pad" data-scroll-region="care">
-          <SectionLabel>{t.care.label}</SectionLabel>
-          <div className="care-grid">
-            <h2 className="section-heading home-display-heading reveal">{t.care.headline}</h2>
-            <div className="care-copy reveal"><p className="section-lead">{t.care.body}</p><div>{t.care.items.map((item, index) => <span className="content-meta" key={item}>0{index + 1} / {item}</span>)}</div></div>
-          </div>
-        </section>
+        <CareSection locale={locale} />
 
         <ClientsSection locale={locale} {...getClientsContent(locale)} repeatSingleReview />
         <Faq locale={locale} />

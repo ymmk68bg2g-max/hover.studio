@@ -38,6 +38,28 @@ async function render(pathname) {
   };
 }
 
+test("Website care renders five localised disclosures with a consistent language handoff", async () => {
+  for (const locale of locales) {
+    const { html } = await render(`/${locale}`);
+    const care = html.match(/<section id="care"[^>]*>[\s\S]*?<\/section>/)?.[0] ?? "";
+    assert.ok(care.includes('data-scroll-region="care"'));
+    assert.ok(care.includes(locale === "ua" ? "Оновлення контенту" : "Content updates"));
+    assert.ok(care.includes(locale === "ua" ? "Підтримка аналітики" : "Analytics support"));
+    assert.equal(occurrences(care, "<button"), 5);
+    assert.equal(occurrences(care, 'aria-expanded="true"'), 1);
+    for (let i = 1; i <= 5; i++) {
+      const id = `care-${i}`;
+      const trigger = care.match(new RegExp(`<button[^>]*id="${id}-trigger"[^>]*>`))?.[0] ?? "";
+      assert.ok(trigger.includes(`data-language-disclosure="${id}"`));
+      assert.ok(trigger.includes(`aria-controls="${id}-panel"`));
+      assert.ok(trigger.includes(`aria-expanded="${i === 1}"`));
+      const panel = care.match(new RegExp(`<div[^>]*id="${id}-panel"[^>]*>`))?.[0] ?? "";
+      assert.ok(panel.includes(`aria-labelledby="${id}-trigger"`));
+      assert.ok(panel.includes(`aria-hidden="${i !== 1}"`));
+    }
+  }
+});
+
 test("LAB has three real previews, shared navigation and footer, with no gallery media on home", async () => {
   for (const locale of locales) {
     const { html, response } = await render(`/${locale}/lab`);

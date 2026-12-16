@@ -24,9 +24,8 @@ export function FloatingTelegram({ fallbackLocale }: { fallbackLocale: SiteLocal
   }, []);
 
   useEffect(() => {
-    // Contact fields and footer links retain the corner while on screen. A future
-    // consent panel can use the same opt-in blocker without coupling components.
-    const blockers = document.querySelectorAll(".contact-form-wrap, [data-site-footer], [data-floating-contact-blocker]");
+    // Keep right-aligned care toggles, form controls and footer links clear while visible.
+    const blockers = document.querySelectorAll(".care-list, .contact-form-wrap, [data-site-footer], [data-floating-contact-blocker]");
     const visible = new Set<Element>();
     const observer = new IntersectionObserver(entries => {
       entries.forEach(entry => {
