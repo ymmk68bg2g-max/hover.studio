@@ -9,9 +9,13 @@ export type Result = {
   redesign: boolean;
 };
 
+// Keep the preview's own offsets in memory. Its text can be edited independently
+// of the message, so a range in one cannot be used to delete text in the other.
+export type Review = { result: Result; preview: string; parts: Part[]; edited?: boolean };
+
 export type Assistance = {
   result?: Result;
-  review?: { result: Result; preview: string; edited?: boolean };
+  review?: Review;
   kept?: boolean;
   tooLong?: boolean;
 };
@@ -79,6 +83,18 @@ export function editMessage(draft: Draft, message: string, caret?: number): Draf
   return { ...draft, message, parts, editedBrief, lostText: false };
 }
 
+export function reviewDraft(form: Draft, review: Review): Draft {
+  return {
+    ...form, message: review.preview, parts: review.parts, assistance: { result: review.result },
+    editedBrief: !review.parts.some(p => p.kind === "brief"),
+  };
+}
+
+export function editReview(form: Draft, review: Review, value: string, caret?: number): Review {
+  const edited = editMessage(reviewDraft(form, review), value, caret);
+  return { ...review, preview: edited.message, parts: edited.parts, edited: true };
+}
+
 // Replace one owned span in situ. Never search the user's text for a label.
 export function writePart(draft: Draft, kind: Kind, locale: Locale, text: string, limit: number): Draft | null {
   const p = part(draft, kind);
@@ -117,7 +133,15 @@ export function translate(draft: Draft, locale: Locale, limit: number) {
 export function applyLab(draft: Draft, ids: ExperimentId[], locale: Locale, limit: number) {
   if (draft.applied.length && !part(draft, "lab") && ids.length) return null;
   const next = writePart(draft, "lab", locale, labPhrase(locale, ids), limit);
-  return next && { ...next, applied: ids };
+  if (!next) return null;
+  const review = draft.assistance?.review;
+  if (review && !ids.length) {
+    // Removal is available during review, even when the proposal exceeds the form limit.
+    const cleared = writePart(reviewDraft(draft, review), "lab", locale, "", Infinity)!;
+    const updated = { ...review, preview: cleared.message, parts: cleared.parts };
+    return { ...next, applied: ids, assistance: { ...next.assistance, review: updated } };
+  }
+  return { ...next, applied: ids };
 }
 
 export function offerLab(draft: Draft, ids: ExperimentId[] | undefined, locale: Locale, limit: number) {

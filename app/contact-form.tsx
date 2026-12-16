@@ -19,11 +19,11 @@ import {
 import { getServices, type ServiceLocale, type ServiceSlug } from "./services";
 import { ActionButtonArrow, UiArrow } from "./ui-arrow";
 import { BuilderEntry, clearBuilderSession } from "./builder-entry";
-import { bindBuilderForm, insertBrief, localizeDraft, propose } from "./builder-contact";
+import { bindBuilderForm, buildReview, insertBrief, localizeDraft } from "./builder-contact";
 import { stageLabEffect, takeLabEffect } from "./lab-contact";
 import type { ExperimentId } from "./lab/experiments";
 import { commit, clearEnquiry, empty, enquiry, subscribe } from "./enquiry";
-import { applyLab, editMessage, offerLab, part, type Draft } from "./enquiry-message";
+import { applyLab, editMessage, editReview, offerLab, part, reviewDraft, type Draft } from "./enquiry-message";
 import { DraftActions, LabProposal } from "./enquiry-actions";
 import styles from "./builder-contact.module.css";
 
@@ -240,6 +240,9 @@ export function ContactForm({ locale, initialService, preselectionKey, showBuild
       const current = enquiry().form;
       const next = applyLab(current, ids, locale, field.maxLength);
       if (!next) { setTooLong(true); return; }
+      if (!ids.length && review?.edited && !review.parts.some(p => p.kind === "lab")) {
+        setReviewHint("checkPreview");
+      }
       commit({ form: next, ...(!ids.length && { selected: [] }) });
       setNotice(!ids.length ? "removed" : ids.length === 1 ? "single" : "added");
       showMessage(next, "lab");
@@ -252,8 +255,7 @@ export function ContactForm({ locale, initialService, preselectionKey, showBuild
     if (!field || !review || (apply && previewError)) return;
     if (apply) {
       const { result } = review;
-      const proposed = propose(draft, result, locale);
-      const next = editMessage(proposed, review.preview);
+      const next = reviewDraft(draft, review);
       if (!selection.manual) setSelection({ ...selection, value: result.serviceId });
       update({ ...next, serviceId: selection.manual ? serviceId : result.serviceId });
       showMessage(next, "brief");
@@ -518,9 +520,10 @@ export function ContactForm({ locale, initialService, preselectionKey, showBuild
             <span id="brief-preview-label">{t.preview}</span>
             <textarea aria-labelledby="brief-preview-label" rows={5} value={review.preview}
               aria-describedby={previewError ? "brief-preview-error" : undefined}
-              onChange={event => update({ assistance: { ...assistance,
-                review: { ...review, preview: event.target.value, edited: true },
-              } })} />
+              onChange={event => {
+                const { value, selectionStart } = event.currentTarget;
+                update({ assistance: { ...assistance, review: editReview(draft, review, value, selectionStart) } });
+              }} />
             {previewError && <p id="brief-preview-error" role="status">{previewError}</p>}
             <div className={styles.decisions}>
               <button type="button" disabled={!!previewError} onClick={() => resolveReview(true)}>
@@ -561,9 +564,7 @@ export function ContactForm({ locale, initialService, preselectionKey, showBuild
             setTooLong(false);
             setNotice(undefined);
             if (review?.edited) setReviewHint("checkPreview");
-            if (review && !review.edited) next.assistance = { ...assistance, review: {
-              ...review, preview: propose(next, review.result, locale).message,
-            } };
+            if (review && !review.edited) next.assistance = { ...assistance, review: buildReview(next, review.result, locale) };
             else if (next.assistance?.tooLong) next.assistance = { ...next.assistance, tooLong: false };
             update(next);
           }}

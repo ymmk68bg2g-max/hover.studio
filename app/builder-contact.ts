@@ -1,5 +1,5 @@
 import { commit, enquiry, hasContacts, resultFor } from "./enquiry";
-import { editMessage, part, translate, writePart, type Draft, type Result } from "./enquiry-message";
+import { editMessage, part, translate, writePart, type Draft, type Result, type Review } from "./enquiry-message";
 import type { CompleteAnswers, Locale } from "./builder/model";
 
 let mounted: { form: HTMLFormElement; onLanguage?: () => void } | undefined;
@@ -56,6 +56,18 @@ export function propose(form: Draft, result: Result, locale: Locale) {
   return insertBrief(form, result, locale, Infinity)!;
 }
 
+export function buildReview(form: Draft, result: Result, locale: Locale): Review {
+  const previous = form.assistance?.review;
+  if (previous?.edited) {
+    // A later Builder run cannot claim the visitor's previous wording as its new brief.
+    const parts = previous.parts.filter(p => p.kind !== "brief"
+      || previous.result.brief[p.locale] === result.brief[p.locale]);
+    return { ...previous, result, parts };
+  }
+  const { message, parts } = propose(form, result, locale);
+  return { result, preview: message, parts };
+}
+
 export function mergeBuilder(saved: Draft, result: Result, locale: Locale, limit: number): Draft {
   const form = translate(saved, locale, limit);
   const prior = form.assistance;
@@ -65,8 +77,7 @@ export function mergeBuilder(saved: Draft, result: Result, locale: Locale, limit
     const next = insertBrief(updated, result, locale, limit);
     if (next) return next;
   }
-  const preview = prior?.review?.edited ? prior.review.preview : propose(form, result, locale).message;
-  return { ...form, assistance: { ...prior, review: { result, preview, edited: prior?.review?.edited } } };
+  return { ...form, assistance: { ...prior, review: buildReview(form, result, locale) } };
 }
 
 export function stageBuilderResult(answers: CompleteAnswers, locale: Locale) {
@@ -77,7 +88,5 @@ export function localizeDraft(form: Draft, locale: Locale, limit: number) {
   const next = translate(form, locale, limit);
   const review = next.assistance?.review;
   if (!review || review.edited) return next;
-  return { ...next, assistance: { ...next.assistance, review: {
-    ...review, preview: propose(next, review.result, locale).message,
-  } } };
+  return { ...next, assistance: { ...next.assistance, review: buildReview(next, review.result, locale) } };
 }
