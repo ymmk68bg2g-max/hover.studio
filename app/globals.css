@@ -2463,6 +2463,10 @@ body:has(.featured-lightbox) [data-slot="dialog-overlay"] {
   opacity: 0.4;
 }
 
+.care-art .care-plus {
+  transform: scale(0.7);
+}
+
 .care-details {
   --care-indent: calc(2.24 * var(--content-subheading-size));
   gap: clamp(2rem, 3.3333cqi, 3.5rem);
