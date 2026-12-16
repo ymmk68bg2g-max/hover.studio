@@ -5,12 +5,8 @@ const ink = "#101010";
 const accent = "#ff4a17";
 const clamp = (value: number, low = 0, high = 1) => Math.max(low, Math.min(high, value));
 
-export function lightKnot(
-  ctx: Context, w: number, h: number, time: number, angle: number, tilt: number,
-) {
-  ctx.fillStyle = ink;
-  ctx.fillRect(0, 0, w, h);
-
+// The two renderers use exactly the same camera, silhouette and depth order.
+export function projectKnot(w: number, h: number, time: number, angle: number, tilt: number) {
   const yaw = .26 + angle + Math.sin(time * .37) * .23;
   const pitch = .57 + tilt + Math.sin(time * .49) * .19;
   const roll = -.74 + Math.cos(time * .28) * .13;
@@ -51,12 +47,21 @@ export function lightKnot(
     const ratio = Math.abs(dz) / Math.hypot(dx, dy, dz);
     const rotation = Math.atan2(dy, dx) + Math.PI / 2;
     const r = radius * scale * (1 + z * .038);
-    return { x: cx + x * scale, y: cy + y * scale, z, rotation, r, minor: Math.max(.13, r * ratio) };
+    const light = .49 + .51 * clamp((z + 2.35) / 3.6);
+    return { x: cx + x * scale, y: cy + y * scale, z, rotation, r, minor: Math.max(.13, r * ratio), light };
   }).sort((a, b) => a.z - b.z);
+  return { rings, lineWidth: clamp(scale * .033, 1.05, 4.2) };
+}
 
-  ctx.lineWidth = clamp(scale * .033, 1.05, 4.2);
+export function lightKnot(
+  ctx: Context, w: number, h: number, time: number, angle: number, tilt: number,
+) {
+  const { rings, lineWidth } = projectKnot(w, h, time, angle, tilt);
+  ctx.fillStyle = ink;
+  ctx.fillRect(0, 0, w, h);
+  ctx.lineWidth = lineWidth;
   for (const ring of rings) {
-    const light = .49 + .51 * clamp((ring.z + 2.35) / 3.6);
+    const { light } = ring;
     ctx.strokeStyle = `rgb(${Math.round(255 * light)},${Math.round(74 * light)},${Math.round(23 * light)})`;
     ctx.beginPath();
     ctx.ellipse(ring.x, ring.y, ring.r, ring.minor, ring.rotation, 0, tau);

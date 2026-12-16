@@ -2,6 +2,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import type { SiteLocale } from "../site-chrome";
 import { field, letters, lightKnot } from "./draw";
+import type { KnotView } from "./knot.worker";
 import s from "./lab.module.css";
 
 export type SceneProps = {
@@ -77,10 +78,42 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
       return () => cancelAnimationFrame(failure);
     }
 
+    const desktopKnot = knot && matchMedia("(min-width: 1025px) and (any-pointer: fine)").matches;
+    let worker: Worker | undefined;
+    let pendingSince: number | undefined;
+    let triedWorker = false, nextDraw = 0;
+    const fallback = () => {
+      worker?.terminate();
+      worker = undefined;
+      pendingSince = undefined;
+      schedule();
+    };
+    function startWorker() {
+      triedWorker = true;
+      if (typeof OffscreenCanvas === "undefined" || typeof Worker === "undefined") return;
+      try {
+        worker = new Worker(new URL("./knot.worker.ts", import.meta.url), { type: "module" });
+        worker.onerror = event => { event.preventDefault(); fallback(); };
+        worker.onmessageerror = fallback;
+        worker.onmessage = ({ data }: MessageEvent<ImageBitmap | null>) => {
+          pendingSince = undefined;
+          if (!data) { fallback(); return; }
+          try {
+            if (!disposed && visible && !document.hidden && !settings.current.suspended
+              && data.width === canvas!.width && data.height === canvas!.height) {
+              ctx!.drawImage(data, 0, 0, w, h);
+            }
+          } catch { fallback(); } finally { data.close(); }
+        };
+      } catch { fallback(); }
+    }
+
     // Some embedded browsers only expose the new DPR on the next paint.
     // Keep paused and offscreen scenes free of polling timers.
     const syncPixels = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2, 2600 / w, 1800 / h);
+      // Limit multisampling and frame transfers on very large HiDPI desktops.
+      const limit = desktopKnot ? Math.sqrt(1_350_000 / (w * h)) : 2;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2, limit, 2600 / w, 1800 / h);
       const width = Math.round(w * dpr), height = Math.round(h * dpr);
       if (canvas.width !== width) canvas.width = width;
       if (canvas.height !== height) canvas.height = height;
@@ -90,7 +123,7 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
       if (disposed) return;
       if (!visible || document.hidden || settings.current.suspended || !w || !h) {
         cancelAnimationFrame(frame);
-        frame = last = 0;
+        frame = last = nextDraw = 0;
       } else if (!frame) {
         frame = requestAnimationFrame(draw);
       }
@@ -98,6 +131,16 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
     function draw(now: number) {
       frame = 0;
       const { paused, value } = settings.current;
+      // Never queue stale camera positions. Pace automatic motion on high-refresh
+      // displays, retaining direct input and a final still frame on pause.
+      const auto = desktopKnot && !paused && !drag && !turn && Math.abs(x - targetX) + Math.abs(y - targetY) < .0002;
+      if (pendingSince !== undefined && now - pendingSince > 2000) fallback();
+      if (pendingSince !== undefined || (auto && now < nextDraw - 1)) { schedule(); return; }
+      if (auto) {
+        const interval = 1000 / (worker ? 60 : 30);
+        if (!nextDraw || now - nextDraw >= interval) nextDraw = now;
+        nextDraw += interval;
+      } else nextDraw = 0;
       const dt = last ? Math.min(.05, (now - last) / 1000) : 1 / 60;
       const animate = !paused && !drag && (knot || (!preview && !manual));
       if (animate) {
@@ -117,8 +160,15 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
       y += (targetY - y) * blend;
       try {
         syncPixels();
-        if (knot) lightKnot(ctx!, w, h, time, x, y);
-        else if (kind === "grid") field(ctx!, w, h, x, y, Number(value ?? 72));
+        if (knot && worker) {
+          pendingSince = now;
+          const view: KnotView = { width: canvas!.width, height: canvas!.height, w, h, time, angle: x, tilt: y };
+          try { worker.postMessage(view); } catch { fallback(); }
+        } else if (knot) {
+          // First paint and browsers without accelerated WebGL use the same 2D path.
+          lightKnot(ctx!, w, h, time, x, y);
+          if (desktopKnot && !triedWorker && !paused) startWorker();
+        } else if (kind === "grid") field(ctx!, w, h, x, y, Number(value ?? 72));
         else letters(ctx!, w, h, x, y, String(value ?? "TYPE"));
       } catch { fail(); return; }
       if (animate || turn || Math.abs(x - targetX) + Math.abs(y - targetY) > .0002) {
@@ -131,8 +181,7 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
       const rect = canvas.getBoundingClientRect();
       w = rect.width;
       h = rect.height;
-      // Cover the first frame of a fast scroll with a still preview.
-      if (w && h && preview && !visible && !settings.current.suspended) draw(performance.now());
+      if (w && h && preview && !visible) syncPixels();
       schedule();
     };
     // Keep the canvas and its angles alive while the browser restores its drawing buffer.
@@ -147,6 +196,7 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
     const tapSlop = 8;
     const move = (e: globalThis.PointerEvent) => {
       if (!e.isPrimary || (preview && e.pointerType === "touch")) return;
+      if (knot && !drag) return;
       if (drag && drag.id === e.pointerId && knot) {
         const dx = e.clientX - drag.left, dy = e.clientY - drag.top;
         if (drag.gesture === "tap") {
@@ -225,7 +275,7 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
     const visibility = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       schedule();
-    });
+    }, { rootMargin: preview ? "180px 0px" : desktopKnot ? "-64px 0px 0px" : "0px" });
     size.observe(canvas);
     visibility.observe(canvas);
     invalidate.current = schedule;
@@ -246,6 +296,7 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
     }
     return () => {
       disposed = true;
+      worker?.terminate();
       invalidate.current = null;
       window.clearTimeout(idle);
       cancelAnimationFrame(frame);

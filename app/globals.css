@@ -232,6 +232,14 @@ button {
   border-color: #343432;
 }
 
+/* Avoid blurring the moving canvas behind the fixed desktop LAB header. */
+@media (min-width: 1025px) and (any-pointer: fine) {
+  .site-header[data-header-context="lab"].is-compact {
+    background: var(--ink);
+    backdrop-filter: none;
+  }
+}
+
 .site-header[data-header-context="lab"] .language {
   color: var(--shell-meta-dark);
 }
