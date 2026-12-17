@@ -234,9 +234,71 @@ function SectionLabel({ children, side }: { children: string; side?: ReactNode }
 function CareSection({ locale }: { locale: Locale }) {
   const care = content[locale].care;
   const [active, setActive] = useState<number | null>(0);
+  const sectionRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+
+    // Only restore a spread that filled the area below the header before the turn.
+    // WebKit can fire resize before a cached media query reflects the new orientation.
+    const isTabletPortrait = () => {
+      const { innerWidth: width, innerHeight: height } = window;
+      return width >= 761 && width <= 1050 && width <= height;
+    };
+    const landscape = window.matchMedia("(orientation: landscape)");
+    const distanceFromHeader = () =>
+      section.getBoundingClientRect().top - parseFloat(getComputedStyle(section).scrollMarginTop);
+    let aligned = false;
+    let timer = 0;
+    let rotation: AbortController | undefined;
+    const remember = () => {
+      if (isTabletPortrait()) aligned = Math.abs(distanceFromHeader()) <= 4;
+    };
+
+    const cancel = () => {
+      window.clearTimeout(timer);
+      rotation?.abort();
+      rotation = undefined;
+    };
+    const onTurn = () => {
+      if (landscape.matches) {
+        cancel();
+        if (!aligned) return;
+        aligned = false;
+        rotation = new AbortController();
+        // An intentional scroll or interaction in landscape takes priority.
+        for (const event of ["touchmove", "wheel", "keydown", "pointerdown"]) {
+          window.addEventListener(event, cancel, { passive: true, signal: rotation.signal });
+        }
+      } else if (rotation) {
+        // Let the sections above finish reflowing before measuring the new position.
+        timer = window.setTimeout(() => {
+          cancel();
+          if (!isTabletPortrait() || document.documentElement.hasAttribute("data-scroll-restoring")) return;
+          if (window.visualViewport && Math.abs(window.visualViewport.scale - 1) > 0.02) return;
+          const delta = distanceFromHeader();
+          if (Math.abs(delta) > 1 && Math.abs(delta) < window.innerHeight / 2) {
+            window.scrollBy({ top: delta, behavior: "instant" });
+          }
+        }, 180);
+      }
+    };
+
+    remember();
+    window.addEventListener("scroll", remember, { passive: true });
+    window.addEventListener("resize", remember);
+    landscape.addEventListener("change", onTurn);
+    return () => {
+      cancel();
+      window.removeEventListener("scroll", remember);
+      window.removeEventListener("resize", remember);
+      landscape.removeEventListener("change", onTurn);
+    };
+  }, []);
 
   return (
-    <section id="care" className="care" data-scroll-region="care" aria-labelledby="care-heading">
+    <section ref={sectionRef} id="care" className="care" data-scroll-region="care" aria-labelledby="care-heading">
       <div className="care-poster">
         <SectionLabel>{care.label}</SectionLabel>
         <h2 className="care-title reveal" id="care-heading">
