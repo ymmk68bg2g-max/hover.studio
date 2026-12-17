@@ -204,6 +204,10 @@
   .row:hover::after { transform: scaleX(1); height: 1px; }
   .row[data-selected=true]:hover::after { height: 2px; }
 }
+@media (min-width: 1101px) {
+  .header { font-size: var(--header-nav-size); }
+  .language { gap: 1ch; color: var(--shell-meta-light); line-height: 1.5; }
+}
 @media (min-width: 1140px) {
   .answers:is([data-field=industry],[data-field=features]) { grid-template-columns: repeat(2, minmax(0,1fr)); }
   .answers:is([data-field=industry],[data-field=features]) .row {
