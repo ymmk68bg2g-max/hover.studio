@@ -181,6 +181,19 @@ export function Lab({ locale }: { locale: SiteLocale }) {
           </div>
         </div>
       </div>
+      <section className={s.guide} aria-labelledby="lab-guide" data-scroll-region="lab-guide">
+        <div>
+          <h2 id="lab-guide" className="content-heading">{t.guide.title} <span>{t.guide.accent}</span></h2>
+          <p className="content-body">{t.guide.idea}</p>
+        </div>
+        <div>
+          <p className={s.examples}>{t.guide.examples}</p>
+          <div>
+            <p className="content-body">{t.guide.performance}</p>
+            <p className={s.tryIt}><UiArrow direction="down" />{t.guide.tryIt}</p>
+          </div>
+        </div>
+      </section>
       <section aria-labelledby="lab-gallery" data-scroll-region="lab-gallery">
         <div className={s.bar}>
           <h2 id="lab-gallery">{t.title}</h2>

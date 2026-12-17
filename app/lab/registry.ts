@@ -81,6 +81,14 @@ export const ids = Object.keys(names) as ExperimentId[];
 export const copy = {
   ua: {
     lead: "Експерименти з типографікою, рухом і взаємодією у вебдизайні.",
+    guide: {
+      title: "Як це працює",
+      accent: "на сайті?",
+      idea: "У HOVER LAB⁺ ви можете спробувати шість ефектів і вибрати ті, що пасують вашому бренду. Власна анімація вирізняє сайт серед інших і допомагає показати те, що складно пояснити словами.",
+      examples: "На сайті фестивалю літери в назві оживають від дотику. У магазині фототехніки покупець гортає сторінку й бачить, з чого складається об’єктив.",
+      performance: "Щоб сайт працював швидко, ми підлаштовуємо анімацію під пристрій і зупиняємо її за межами екрана. Перевіряємо, чи зручно відвідувачам читати, вибирати товар і робити замовлення.",
+      tryIt: "Додайте до проєкту ефекти, які вам сподобалися. Разом обговоримо, де їх використати.",
+    },
     drag: "Потягніть, щоб обертати", touch: "Торкніться або потягніть",
     pause: "Призупинити рух", resume: "Увімкнути рух",
     title: "Експерименти", grid: "Сітка", list: "Список", open: "Відкрити",
@@ -91,6 +99,14 @@ export const copy = {
   },
   en: {
     lead: "Experiments in typography, motion and interaction on the web.",
+    guide: {
+      title: "How it works",
+      accent: "on your site",
+      idea: "HOVER LAB⁺ lets you try six effects and see which ones suit your brand. Custom animation can make your site stand out and show visitors what’s hard to explain in words.",
+      examples: "Tap a festival’s name on its website and the letters come to life. Scroll through a camera shop’s product page and you can see how a lens fits together.",
+      performance: "To keep your site fast, we adapt animations to each device and pause them when they’re off screen. We check that visitors can still read, choose a product and place an order with ease.",
+      tryIt: "Add your favourite effects to your project. We’ll discuss where they’d work best on your site.",
+    },
     drag: "Drag to rotate", touch: "Tap or drag to rotate",
     pause: "Pause motion", resume: "Play motion",
     title: "Experiments", grid: "Grid", list: "List", open: "Open",

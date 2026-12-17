@@ -123,6 +123,44 @@
 }
 .pause svg { width: 17px; }
 .pause:hover, .pager button:hover { border-color: var(--active); }
+.guide, .gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: clamp(1rem, 1.6vw, 2.1rem);
+}
+.guide {
+  padding-block: clamp(2.5rem, 4.2vw, 5.5rem);
+  border-top: 1px solid var(--edge);
+  text-wrap: pretty;
+}
+.guide h2 { text-transform: uppercase; letter-spacing: -.025em; line-height: 1.04; }
+.guide h2 span { display: block; color: var(--active); }
+.guide h2 + p, .examples + div {
+  margin-top: var(--content-paragraph-gap);
+  color: var(--soft);
+}
+.guide h2 + p { max-width: min(90%, 24em); }
+.examples {
+  max-width: 32em;
+  font-size: var(--content-quote-size);
+  line-height: 1.34;
+  letter-spacing: -.009em;
+}
+.tryIt {
+  display: flex;
+  align-items: start;
+  gap: .65em;
+  max-width: 32em;
+  margin-top: var(--content-paragraph-gap);
+  color: var(--paper);
+  font-size: var(--content-body-size);
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.tryIt :global(.ui-arrow) { color: var(--active); margin-top: .2em; }
+@media (min-width: 1200px) {
+  .guide > div { display: grid; grid-row: span 2; grid-template-rows: subgrid; }
+}
 .bar, .views, .views button, .bar h2, .caption, .head, .pager, .adjust, .control, .info, .action {
   display: flex;
   align-items: center;
@@ -139,11 +177,7 @@
 .views svg { width: 17px; }
 .views button:is([aria-pressed="true"], :hover) { color: var(--paper); }
 .views button[aria-pressed="true"] svg { color: var(--active); }
-.gallery {
-  display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
-  gap: clamp(2.5rem, 4.4vw, 6rem) clamp(1rem, 1.6vw, 2.1rem);
-}
+.gallery { row-gap: clamp(2.5rem, 4.4vw, 6rem); }
 .card { display: block; position: relative; text-align: left; min-width: 0; align-self: start; }
 .art, .stage {
   position: relative;
@@ -422,6 +456,10 @@
 @media (max-width: 760px) {
   .page { --pad: 1.1rem; }
   .main { padding-top: 4.5rem; }
+  .guide { grid-template-columns: 1fr; row-gap: 1rem; padding-block: 2rem; }
+  .guide h2 + p, .examples + div { margin-top: 1rem; max-width: 32em; }
+  .examples, .tryIt { font-size: var(--content-body-size); line-height: 1.45; }
+  .tryIt { margin-top: 1rem; }
 }
 @media (max-width: 690px) {
   .hero { display: block; }
