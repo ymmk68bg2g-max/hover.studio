@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { memo, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import type { SiteLocale } from "../site-chrome";
 import { field, letters, lightKnot } from "./draw";
 import { FrameBudget } from "./quality";
@@ -387,16 +387,100 @@ function PanelLettering() {
   );
 }
 
+type RevealLayer = "wire" | "control";
+type LayerStatus = Partial<Record<RevealLayer, "ready" | "failed">>;
+
+// The split is driven by CSS. Keep the images and the lettering out of the drag updates.
+const RevealArtwork = memo(function RevealArtwork({ preview, locale }: Pick<SceneProps, "preview" | "locale">) {
+  const wire = useRef<HTMLSpanElement>(null);
+  const held = useRef<number | null>(null);
+  const [thumbs, setThumbs] = useState<LayerStatus>({});
+  const [originals, setOriginals] = useState<LayerStatus>({});
+  const [detailed, setDetailed] = useState(false);
+  const t = labels[locale];
+  const settled = !!(originals.wire && originals.control);
+
+  // Next Image calls onLoad after decoding. Upgrade the pair together in a
+  // quiet frame, including when the user operates the separate range input.
+  useEffect(() => {
+    if (preview || detailed) return;
+    const dialog = wire.current?.closest("dialog");
+    if (!dialog) return;
+    let timer = 0;
+    const schedule = () => {
+      window.clearTimeout(timer);
+      if (settled && held.current === null) timer = window.setTimeout(() => setDetailed(true), 100);
+    };
+    // Touch browsers can clear :active as soon as the finger starts moving.
+    const hold = (e: globalThis.PointerEvent) => {
+      if (!e.isPrimary || e.button !== 0) return;
+      held.current = e.pointerId;
+      window.clearTimeout(timer);
+    };
+    const release = (e: Event) => {
+      if ("pointerId" in e && e.pointerId !== held.current) return;
+      held.current = null;
+      schedule();
+    };
+    schedule();
+    dialog.addEventListener("pointerdown", hold, true);
+    dialog.addEventListener("input", schedule);
+    dialog.addEventListener("keydown", schedule);
+    window.addEventListener("pointerup", release, true);
+    window.addEventListener("pointercancel", release, true);
+    window.addEventListener("blur", release);
+    return () => {
+      window.clearTimeout(timer);
+      dialog.removeEventListener("pointerdown", hold, true);
+      dialog.removeEventListener("input", schedule);
+      dialog.removeEventListener("keydown", schedule);
+      window.removeEventListener("pointerup", release, true);
+      window.removeEventListener("pointercancel", release, true);
+      window.removeEventListener("blur", release);
+    };
+  }, [preview, settled, detailed]);
+
+  const layers = ["wire", "control"] as const;
+  const missing = layers.some(layer => thumbs[layer] === "failed" && (preview || originals[layer] === "failed"));
+  return <>
+    {layers.map(layer => {
+      const full = originals[layer] === "ready" && (detailed || thumbs[layer] === "failed");
+      return (
+        <span key={layer} ref={layer === "wire" ? wire : undefined} className={layer === "wire" ? s.wire : s.model}>
+          {!full && thumbs[layer] !== "failed" &&
+            <Image key="thumb" src={`/lab/thumb/${layer}.webp`} fill unoptimized alt="" draggable={false}
+              loading={preview ? "lazy" : "eager"}
+              onLoad={() => setThumbs(prev => ({ ...prev, [layer]: "ready" }))}
+              onError={() => setThumbs(prev => ({ ...prev, [layer]: "failed" }))} />}
+          {!preview && originals[layer] !== "failed" &&
+            <Image key="original" src={`/lab/${layer}.webp`} fill unoptimized alt="" draggable={false}
+              loading="eager" decoding="async" style={{ visibility: full ? "visible" : "hidden" }}
+              onLoad={() => setOriginals(prev => ({ ...prev, [layer]: "ready" }))}
+              onError={() => setOriginals(prev => ({ ...prev, [layer]: "failed" }))} />}
+          {layer === "control" && (full || thumbs.control === "ready") && <PanelLettering />}
+        </span>
+      );
+    })}
+    {missing ? <span className={s.problem}>{t.static}</span> : <>
+      <span className={s.left}><span>{t.model}</span></span>
+      <span className={s.right}><span>{t.drawing}</span></span>
+      <span className={s.seam} />
+      <span className={s.handle}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5m8-10 5 5-5 5" /></svg>
+      </span>
+    </>}
+  </>;
+});
+
 export function Reveal({ locale, value, preview, onChange }: SceneProps) {
   const [hover, setHover] = useState(52);
-  const [missing, setMissing] = useState<string[]>([]);
-  const [modelReady, setModelReady] = useState(false);
   const split = preview ? hover : Number(value);
   const t = labels[locale];
   const move = (e: PointerEvent<HTMLSpanElement>) => {
     if (!e.isPrimary || (preview ? e.pointerType === "touch" || !canHover() : !e.currentTarget.hasPointerCapture(e.pointerId))) return;
     const box = e.currentTarget.getBoundingClientRect();
     const next = Math.round(100 * clamp((e.clientX - box.left) / box.width));
+    if (next === split) return;
     if (preview) setHover(next);
     else onChange?.(next);
   };
@@ -417,23 +501,7 @@ export function Reveal({ locale, value, preview, onChange }: SceneProps) {
         e.preventDefault();
         onChange?.(clamp(keys[e.key], 100));
       }}>
-      {["wire", "control"].map(layer => (
-        <span key={layer} className={layer === "wire" ? s.wire : s.model}>
-          {!missing.includes(layer) &&
-            <Image src={`/lab/${preview ? "thumb/" : ""}${layer}.webp`} fill unoptimized alt="" draggable={false}
-              loading={preview ? "lazy" : "eager"} onLoad={layer === "control" ? () => setModelReady(true) : undefined}
-              onError={() => setMissing(prev => [...prev, layer])} />}
-          {layer === "control" && modelReady && !missing.includes(layer) && <PanelLettering />}
-        </span>
-      ))}
-      {missing.length ? <span className={s.problem}>{t.static}</span> : <>
-        <span className={s.left}><span>{t.model}</span></span>
-        <span className={s.right}><span>{t.drawing}</span></span>
-        <span className={s.seam} />
-        <span className={s.handle}>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 7-5 5 5 5m8-10 5 5-5 5" /></svg>
-        </span>
-      </>}
+      <RevealArtwork preview={preview} locale={locale} />
     </span>
   );
 }
