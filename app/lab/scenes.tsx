@@ -220,10 +220,8 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
       if (w !== rect.width || h !== rect.height) budget.restart();
       w = rect.width;
       h = rect.height;
-      if (w && h && preview && !visible) {
-        const { width, height } = pixelSize();
-        syncPixels(width, height);
-      }
+      // Changing the backing size clears the last frame. Only sync pixels
+      // when drawing, including the first frame after an offscreen resize.
       schedule();
     };
     // Keep the canvas and its angles alive while the browser restores its drawing buffer.
@@ -237,7 +235,7 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
     };
     const tapSlop = 8;
     const move = (e: globalThis.PointerEvent) => {
-      if (!e.isPrimary || (preview && (e.pointerType === "touch" || !canHover()))) return;
+      if (!w || !h || !e.isPrimary || (preview && (e.pointerType === "touch" || !canHover()))) return;
       if (knot && !drag) return;
       if (drag && drag.id === e.pointerId && knot) {
         const dx = e.clientX - drag.left, dy = e.clientY - drag.top;
@@ -315,7 +313,10 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
     }
     observeDensity();
     const size = new ResizeObserver(resize);
-    const visibility = new IntersectionObserver(([entry]) => {
+    const visibility = new IntersectionObserver(entries => {
+      // This observer tracks one canvas. Exit and re-entry can arrive together.
+      const entry = entries.at(-1);
+      if (!entry) return;
       visible = entry.isIntersecting;
       schedule();
     }, { rootMargin: preview ? "180px 0px" : knot ? "-60px 0px 0px" : "0px" });
