@@ -2637,6 +2637,8 @@ body:has(.featured-lightbox) [data-slot="dialog-overlay"] {
   .care { display: block; }
   .care-poster,
   .care-details { padding: clamp(30px, 7cqi, 44px) clamp(17px, 5cqi, 32px); }
+  .care-poster { padding-top: 48px; }
+  .care-details { padding-bottom: 48px; }
   .care .section-label { margin-bottom: 8.5cqi; }
   .care-title { font-size: 16cqi; }
   .care-title:lang(en) { font-size: 13.95cqi; }
