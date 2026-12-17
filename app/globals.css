@@ -1029,8 +1029,13 @@ button {
   transform: translate(var(--hero-x), var(--hero-y)) scaleX(var(--hero-scale));
   transform-origin: right center;
   color: var(--response-color);
-  letter-spacing: calc(-0.062em + var(--hero-track));
+  /* Keep the final word's ink edges while allowing the pointer to open the tracking. */
+  letter-spacing: calc(var(--response-tracking, -0.029em) + var(--hero-track));
   transition: color 180ms ease, transform 180ms ease;
+}
+
+.hero[data-locale="en"] .responds {
+  --response-tracking: -0.0386em;
 }
 
 .hero[data-tap="true"] .responds {
@@ -1532,13 +1537,23 @@ button {
   margin: 0;
   font-size: clamp(4rem, 8.7vw, 9.5rem);
   font-weight: 500;
-  letter-spacing: -0.075em;
+  letter-spacing: -0.06em;
   line-height: 0.82;
 }
 
 .display-heading span:last-child {
   justify-self: end;
+  letter-spacing: -0.063em;
   color: var(--active);
+}
+
+/* Align the outer strokes of Я and T with the right edge of the studio heading. */
+@media (min-width: 761px) {
+  .about:lang(uk) .display-heading span:last-child { margin-right: -0.009em; }
+  .about:lang(en) .display-heading span:last-child {
+    margin-right: 0.035em;
+    letter-spacing: -0.0677em;
+  }
 }
 
 .about-copy {
@@ -4783,6 +4798,14 @@ body:has(.featured-lightbox) [data-slot="dialog-overlay"] {
     justify-self: start;
   }
 
+  /* Each phrase can wrap. Give its last word the extra space on its own line. */
+  .about:lang(uk) .display-heading span:first-child { letter-spacing: -0.0385em; }
+  .about:lang(uk) .display-heading span:first-child::first-line { letter-spacing: -0.0582em; }
+  .about:lang(uk) .display-heading span:last-child { letter-spacing: -0.0523em; }
+  .about:lang(uk) .display-heading span:last-child::first-line { letter-spacing: -0.0635em; }
+  .about:lang(en) .display-heading span:last-child { letter-spacing: -0.0641em; }
+  .about:lang(en) .display-heading span:last-child::first-line { letter-spacing: -0.0656em; }
+
   .about-copy {
     margin-top: 5rem;
   }
@@ -5601,6 +5624,10 @@ body:has(.featured-lightbox) [data-slot="dialog-overlay"] {
     justify-self: end;
     margin-inline: 0;
     padding-right: 0.035em;
+  }
+
+  .hero[data-locale="en"] .hero-title .responds {
+    padding-right: 0.045em;
   }
 }
 

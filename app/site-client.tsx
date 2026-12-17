@@ -38,7 +38,7 @@ const content = {
     hero: {
       label: "INDEPENDENT DIGITAL STUDIO",
       location: "KYIV / WORKING WORLDWIDE",
-      lines: ["DESIGN", "THAT", "RESPONDS."],
+      lines: ["DESIGN", "THAT", "RESPONDS"],
       body: "We create distinctive websites through strategy, design, development and motion.",
       view: "VIEW WORK",
       start: "START A PROJECT",
@@ -59,7 +59,7 @@ const content = {
     },
     about: {
       label: "02 / HOVER",
-      headline: ["LESS LAYERS.", "MORE INVOLVEMENT."],
+      headline: ["LESS LAYERS", "MORE INVOLVEMENT"],
       body: "HOVER is an independent digital studio working directly with businesses from first idea to final launch.\n\nWe create landing pages and corporate websites — from structure and art direction to design, development and motion. We build each site to do more than look contemporary: it should clearly communicate the business, its product and the level of quality behind both.\n\nEvery project is approached individually, with real business needs in mind. This lets us move faster than a standard agency process without compromising quality.",
       note: "No unnecessary layers between the client and the person responsible for the work.",
       connectionLabel: "Direct collaboration between your business and HOVER",
@@ -80,7 +80,7 @@ const content = {
     },
     process: {
       label: "04 / PROCESS",
-      headline: ["FROM FIRST QUESTION TO", "FINAL LAUNCH."],
+      headline: ["FROM FIRST QUESTION TO", "FINAL LAUNCH"],
       steps: [
         ["DISCOVER", "Understand the business, audience and real project constraints."],
         ["DEFINE", "Shape the architecture, priorities and content before visual work begins."],
@@ -114,7 +114,7 @@ const content = {
     },
     care: {
       label: "08 / WEBSITE CARE",
-      headline: ["LAUNCH IS", "NOT THE END", "OF THE WORK."],
+      headline: ["LAUNCH IS", "NOT THE END", "OF THE WORK"],
       body: "HOVER can continue developing the site after launch — without turning a finished product into a forgotten file.",
       items: [
         ["Content updates", "We update prices, photos and service descriptions as your offer changes."],
@@ -129,7 +129,7 @@ const content = {
     hero: {
       label: "НЕЗАЛЕЖНА DIGITAL-СТУДІЯ",
       location: "КИЇВ / ПРАЦЮЄМО ПО ВСЬОМУ СВІТУ",
-      lines: ["DESIGN,", "ЩО", "РЕАГУЄ."],
+      lines: ["DESIGN,", "ЩО", "РЕАГУЄ"],
       body: "Створюємо виразні сайти через стратегію, дизайн, розробку та motion.",
       view: "ДИВИТИСЯ ПРОЄКТИ",
       start: "ПОЧАТИ ПРОЄКТ",
@@ -150,7 +150,7 @@ const content = {
     },
     about: {
       label: "02 / HOVER",
-      headline: ["МЕНШЕ ШАРІВ.", "БІЛЬШЕ ЗАЛУЧЕННЯ."],
+      headline: ["МЕНШЕ ШАРІВ", "БІЛЬШЕ ЗАЛУЧЕННЯ"],
       body: "HOVER — незалежна digital-студія, що напряму працює з бізнесом від першої ідеї до фінального запуску.\n\nСтворюємо лендінги та корпоративні веб-сайти — від структури й артдирекції до дизайну, розробки та motion. Працюємо так, щоб сайт не просто виглядав сучасно, а чітко представляв бізнес, його продукт і рівень.\n\nДля кожного проєкту підбираємо індивідуальний підхід, враховуємо реальні задачі бізнесу й можемо рухатися швидше за стандартний агентський процес без компромісів у якості.",
       note: "Без зайвих рівнів між клієнтом і людиною, яка відповідає за результат.",
       connectionLabel: "Пряма співпраця між вашим бізнесом і HOVER",
@@ -171,7 +171,7 @@ const content = {
     },
     process: {
       label: "04 / ПРОЦЕС",
-      headline: ["ВІД ПЕРШОГО ПИТАННЯ ДО", "ФІНАЛЬНОГО ЗАПУСКУ."],
+      headline: ["ВІД ПЕРШОГО ПИТАННЯ ДО", "ФІНАЛЬНОГО ЗАПУСКУ"],
       steps: [
         ["ДОСЛІДЖЕННЯ", "Розбираємося в бізнесі, аудиторії та реальних обмеженнях проєкту."],
         ["СТРУКТУРА", "Визначаємо архітектуру, пріоритети й контент до початку візуальної роботи."],
@@ -205,7 +205,7 @@ const content = {
     },
     care: {
       label: "08 / ПІДТРИМКА САЙТУ",
-      headline: ["ЗАПУСК —", "НЕ КІНЕЦЬ", "РОБОТИ."],
+      headline: ["ЗАПУСК —", "НЕ КІНЕЦЬ", "РОБОТИ"],
       body: "Після запуску HOVER може продовжувати розвиток сайту — щоб готовий продукт не перетворився на забутий файл.",
       items: [
         ["Оновлення контенту", "Оновлюємо ціни, фото й описи послуг, коли змінюється ваша пропозиція."],
@@ -550,7 +550,7 @@ export function HoverSite({ locale }: { locale: Locale }) {
         <section id="about" className="about section-pad" data-scroll-region="about">
           <SectionLabel>{t.about.label}</SectionLabel>
           <div className="about-grid">
-            <h2 className="display-heading reveal"><span>{t.about.headline[0]}</span><span>{t.about.headline[1]}</span></h2>
+            <h2 className="display-heading reveal"><span>{t.about.headline[0]}</span> <span>{t.about.headline[1]}</span></h2>
             <div className="about-copy reveal">
               {t.about.body.split("\n\n").map((paragraph, index) => (
                 <p className={index === 0 ? "section-lead about-lead" : "section-body about-body"} key={paragraph}>{paragraph}</p>
