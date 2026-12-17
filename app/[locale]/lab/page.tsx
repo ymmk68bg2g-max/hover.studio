@@ -19,8 +19,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     ? "HOVER LAB⁺ — Інтерактивні експерименти | HOVER.STUDIO"
     : "HOVER LAB⁺ — Interactive Experiments | HOVER.STUDIO";
   const description = locale === "ua"
-    ? "Спробуйте кінетичну типографіку, деформацію сітки й інтерактивну презентацію продукту. Подивіться, як ці ефекти працюватимуть на вашому сайті."
-    : "Try kinetic type, a responsive grid and an interactive product reveal. Explore how each effect could work on your website.";
+    ? "Спробуйте шість інтерактивних експериментів HOVER LAB⁺. Керуйте типографікою, хвилями, паралаксом і презентацією продукту та оберіть ефекти для свого сайту."
+    : "Explore six interactive experiments in HOVER LAB⁺. Try kinetic type, ripples, parallax and product storytelling, then choose effects for your website.";
   return {
     title, description,
     alternates: localizedAlternates(locale, "/lab"),

@@ -488,3 +488,27 @@
   .dialog[open], .sheet[open], .main button, .expand { animation: none; transition: none; }
   .card:is(:hover, :focus-visible) .expand { transform: none; }
 }
+
+/* The new titles need room in narrow captions, independent of the page header. */
+.stage .canvas[data-scene="scroll-story"] { cursor: ew-resize; }
+.stage .canvas[data-scene="liquid-distortion"] { cursor: crosshair; }
+.stage .canvas[data-scene="depth-motion"] { cursor: move; }
+.caption > span + span { text-align: right; }
+.head h2 { min-width: 0; }
+.pager { flex-shrink: 0; }
+.sheet { overflow-y: auto; }
+.sheetHead { z-index: 1; }
+@media (min-width: 941px) and (max-width: 1199px) {
+  .gallery[data-view="grid"] .caption { align-items: start; flex-direction: column; gap: .55rem; }
+  .tray > .effects li:nth-child(n+3) { display: none; }
+  .tray:has(> .effects li:nth-child(3)) > .count { display: none; }
+  .tray:has(> .effects li:nth-child(3)) > .summary { display: flex; }
+}
+@media (max-width: 940px) {
+  .caption > span + span { text-align: left; }
+}
+@media (max-width: 380px) {
+  .head h2 { text-wrap: balance; }
+  .gallery[data-view="list"] .caption { min-width: 0; }
+  .gallery[data-view="list"] .caption > span:first-child { line-height: 1.06; }
+}

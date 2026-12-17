@@ -1,7 +1,7 @@
 import type { ComponentType } from "react";
 import type { SiteLocale } from "../site-chrome";
 import { names, type ExperimentId } from "./experiments";
-import { Type, Grid, Reveal, type SceneProps } from "./scenes";
+import { Type, Grid, Reveal, Liquid, Story, Depth, type SceneProps } from "./scenes";
 
 type Copy = Record<SiteLocale, string>;
 type Experiment = {
@@ -43,6 +43,36 @@ export const registry: Record<ExperimentId, Experiment> = {
     },
     control: { kind: "range", initial: 52, label: { ua: "Межа", en: "Split" } },
     Scene: Reveal, animated: false,
+  },
+  "liquid-distortion": {
+    category: { ua: "Заломлення світла", en: "Refraction" },
+    hint: { ua: "Проведіть по металу або торкніться його, щоб пустити хвилю.", en: "Glide across the metal or tap to send out a ripple." },
+    description: {
+      ua: "Світло ковзає по поверхні, наче по рідкому металу. На сторінці ювелірної колекції такий ефект підкреслить блиск і фактуру прикрас.",
+      en: "Light ripples across the surface like liquid metal. On a jewellery collection page, the same interaction can bring out the finish of each piece.",
+    },
+    control: { kind: "range", initial: 68, label: { ua: "Сила хвилі", en: "Wave strength" } },
+    Scene: Liquid, animated: true,
+  },
+  "scroll-story": {
+    category: { ua: "Сюжет у русі", en: "Scroll sequence" },
+    hint: { ua: "Прокручуйте або ведіть убік, щоб розібрати об’єктив і зібрати його знову.", en: "Scroll or drag sideways to take the lens apart and put it back together." },
+    description: {
+      ua: "Крок за кроком відкриваються лінза, кільце й діафрагма. Так виробник може показати будову пристрою на сторінці продукту.",
+      en: "Each step reveals another part of the lens, from the front element to the aperture. A manufacturer can use the same sequence to show how a device fits together.",
+    },
+    control: { kind: "range", initial: 0, label: { ua: "Розбирання", en: "Exploded view" } },
+    Scene: Story, animated: false,
+  },
+  "depth-motion": {
+    category: { ua: "Паралакс", en: "Parallax" },
+    hint: { ua: "Рухайте курсором або ведіть пальцем убік, щоб змінити ракурс.", en: "Move the pointer or drag sideways to change your viewpoint." },
+    description: {
+      ua: "Кабіна канатної дороги зміщується швидше за далекі вершини. На сайті готелю чи курорту так можна показати краєвид із тераси.",
+      en: "The cable car moves faster than the distant peaks. A hotel or mountain resort could use this effect to let guests explore the view from a terrace.",
+    },
+    control: { kind: "range", initial: 72, label: { ua: "Глибина", en: "Depth" } },
+    Scene: Depth, animated: true,
   },
 };
 

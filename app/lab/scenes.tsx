@@ -406,3 +406,5 @@ export function Reveal({ locale, value, preview, onChange }: SceneProps) {
     </span>
   );
 }
+
+export { Liquid, Story, Depth } from "./extra-scenes";

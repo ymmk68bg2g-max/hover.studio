@@ -82,8 +82,15 @@ export function restoreSelection(id: ExperimentId, origin: SelectionOrigin, sele
     const button = sheet.querySelector<HTMLButtonElement>(selector);
     button?.focus({ preventScroll: true });
     sheet.scrollTop = origin.sheetTop ?? 0;
-    if (origin.sheetTop === undefined || target !== id) {
-      button?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    // The sheet may be shorter after rotation. Keep the saved offset whenever
+    // the entire focused name is still visible below the sticky heading.
+    if (button) {
+      const row = button.getBoundingClientRect();
+      const bounds = sheet.getBoundingClientRect();
+      const top = sheet.firstElementChild?.getBoundingClientRect().bottom ?? bounds.top;
+      if (row.top < top || row.bottom > bounds.bottom) {
+        button.scrollIntoView({ block: "nearest", behavior: "instant" });
+      }
     }
   }
   return true;
