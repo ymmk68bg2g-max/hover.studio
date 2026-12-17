@@ -2,6 +2,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import type { SiteLocale } from "../site-chrome";
 import { field, letters, lightKnot } from "./draw";
+import { FrameBudget } from "./quality";
 import type { KnotView } from "./knot.worker";
 import s from "./lab.module.css";
 
@@ -15,6 +16,7 @@ export type SceneProps = {
 };
 
 const clamp = (n: number, max = 1) => Math.max(0, Math.min(n, max));
+const canHover = () => matchMedia("(any-hover: hover), (any-pointer: fine)").matches;
 const labels = {
   ua: {
     knot: "Вузол із помаранчевих кілець. Торкніться, потягніть або скористайтеся стрілками, щоб обертати.",
@@ -53,6 +55,8 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
     let frame = 0, visible = false, disposed = false, last = 0;
     let w = 0, h = 0, time = 0;
     const knot = kind === "knot";
+    const budget = new FrameBudget();
+    const touch = matchMedia("(any-pointer: coarse)").matches;
     const origin = knot ? 0 : kind === "type" ? .32 : .59;
     let x = origin, y = knot ? 0 : .5, targetX = x, targetY = y;
     let drag: {
@@ -71,7 +75,9 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
       if (!disposed) setFailed(true);
     };
     const ctx = (() => {
-      try { return canvas.getContext("2d", { alpha: false }); } catch { return null; }
+      // The grid consists of many short strokes. Prefer the CPU-backed path
+      // for these alone, avoiding repeated GPU tessellation of thin lines.
+      try { return canvas.getContext("2d", { alpha: false, willReadFrequently: kind === "grid" }); } catch { return null; }
     })();
     if (!ctx) {
       const failure = requestAnimationFrame(fail);
@@ -87,6 +93,7 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
       worker?.terminate();
       worker = undefined;
       pendingSince = undefined;
+      budget.reset();
       schedule();
     };
     function startWorker() {
@@ -106,7 +113,10 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
             // Resizing clears the canvas. Keep the old frame until its replacement
             // is ready, including when a tablet rotates while paused.
             syncPixels(width, height);
-            ctx!.drawImage(data, 0, 0, w, h);
+            // Same-sized worker frame. Copy in device pixels to avoid a second
+            // fractional resize during composition on high-density displays.
+            ctx!.resetTransform();
+            ctx!.drawImage(data, 0, 0);
           } catch { fallback(); } finally { data.close(); }
         };
       } catch { fallback(); }
@@ -115,8 +125,19 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
     // Some embedded browsers only expose the new DPR on the next paint.
     // Keep paused and offscreen scenes free of polling timers.
     const pixelSize = () => {
-      // Bound multisampling and frame transfers on large high-density displays.
-      const limit = knot ? Math.sqrt(1_350_000 / (w * h)) : 2;
+      // Keep the camera, line width and ring density in CSS pixels. On touch
+      // hardware, limit moving frames to roughly the cost of portrait mode
+      // even after rotating to landscape. Paused views retain full detail.
+      let limit = 2;
+      if (knot) {
+        const still = settings.current.paused;
+        const pixels = still ? 1_350_000 : triedWorker && !worker ? 450_000 : touch ? 580_000 : 1_350_000;
+        limit = Math.sqrt(pixels / (w * h)) * (still ? 1 : budget.scale);
+      } else if (kind === "grid") {
+        const still = settings.current.paused;
+        const pixels = preview ? 320_000 : still ? 1_350_000 : touch ? 410_000 : 850_000;
+        limit = Math.sqrt(pixels / (w * h)) * (preview || still ? 1 : budget.scale);
+      }
       const dpr = Math.min(window.devicePixelRatio || 1, 2, limit, 2600 / w, 1800 / h);
       return { width: Math.round(w * dpr), height: Math.round(h * dpr) };
     };
@@ -130,6 +151,7 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
       if (!visible || document.hidden || settings.current.suspended || !w || !h) {
         cancelAnimationFrame(frame);
         frame = last = nextDraw = 0;
+        budget.reset();
       } else if (!frame) {
         frame = requestAnimationFrame(draw);
       }
@@ -142,12 +164,16 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
       const auto = knot && !paused && !drag && !turn && Math.abs(x - targetX) + Math.abs(y - targetY) < .0002;
       if (pendingSince !== undefined && now - pendingSince > 2000) fallback();
       if (pendingSince !== undefined || (auto && now < nextDraw - 1)) { schedule(); return; }
+      // Only measure frames we actually submit. A busy worker may skip
+      // multiple animation callbacks before returning the previous frame.
+      if (knot && worker && !paused) budget.sample(now);
       if (auto) {
         const interval = 1000 / (worker ? 60 : 30);
         if (!nextDraw || now - nextDraw >= interval) nextDraw = now;
         nextDraw += interval;
       } else nextDraw = 0;
       const dt = last ? Math.min(.05, (now - last) / 1000) : 1 / 60;
+      if (kind === "grid" && !preview && !paused) budget.sample(now);
       const animate = !paused && !drag && (knot || (!preview && !manual));
       if (animate) {
         time += dt;
@@ -183,11 +209,15 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
       if (animate || turn || Math.abs(x - targetX) + Math.abs(y - targetY) > .0002) {
         last = now;
         schedule();
-      } else last = 0;
+      } else {
+        last = 0;
+        budget.reset();
+      }
     }
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
+      if (w !== rect.width || h !== rect.height) budget.restart();
       w = rect.width;
       h = rect.height;
       if (w && h && preview && !visible) {
@@ -207,7 +237,7 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
     };
     const tapSlop = 8;
     const move = (e: globalThis.PointerEvent) => {
-      if (!e.isPrimary || (preview && e.pointerType === "touch")) return;
+      if (!e.isPrimary || (preview && (e.pointerType === "touch" || !canHover()))) return;
       if (knot && !drag) return;
       if (drag && drag.id === e.pointerId && knot) {
         const dx = e.clientX - drag.left, dy = e.clientY - drag.top;
@@ -256,8 +286,8 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
       drag = undefined;
       schedule();
     };
-    const leave = () => {
-      if (!preview) return;
+    const leave = (e: globalThis.PointerEvent) => {
+      if (!preview || e.pointerType === "touch" || !canHover()) return;
       targetX = origin;
       targetY = .5;
       schedule();
@@ -280,6 +310,7 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
     }
     function changeDensity() {
       observeDensity();
+      budget.restart();
       resize();
     }
     observeDensity();
@@ -363,7 +394,7 @@ export function Reveal({ locale, value, preview, onChange }: SceneProps) {
   const split = preview ? hover : Number(value);
   const t = labels[locale];
   const move = (e: PointerEvent<HTMLSpanElement>) => {
-    if (!e.isPrimary || (preview ? e.pointerType === "touch" : !e.currentTarget.hasPointerCapture(e.pointerId))) return;
+    if (!e.isPrimary || (preview ? e.pointerType === "touch" || !canHover() : !e.currentTarget.hasPointerCapture(e.pointerId))) return;
     const box = e.currentTarget.getBoundingClientRect();
     const next = Math.round(100 * clamp((e.clientX - box.left) / box.width));
     if (preview) setHover(next);
@@ -389,7 +420,7 @@ export function Reveal({ locale, value, preview, onChange }: SceneProps) {
       {["wire", "control"].map(layer => (
         <span key={layer} className={layer === "wire" ? s.wire : s.model}>
           {!missing.includes(layer) &&
-            <Image src={`/lab/${layer}.webp`} fill unoptimized alt="" draggable={false}
+            <Image src={`/lab/${preview ? "thumb/" : ""}${layer}.webp`} fill unoptimized alt="" draggable={false}
               loading={preview ? "lazy" : "eager"} onLoad={layer === "control" ? () => setModelReady(true) : undefined}
               onError={() => setMissing(prev => [...prev, layer])} />}
           {layer === "control" && modelReady && !missing.includes(layer) && <PanelLettering />}

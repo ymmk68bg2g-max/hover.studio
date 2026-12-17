@@ -54,7 +54,7 @@ export function projectKnot(w: number, h: number, time: number, angle: number, t
 }
 
 export function lightKnot(
-  ctx: Context, w: number, h: number, time: number, angle: number, tilt: number,
+  ctx: Context | OffscreenCanvasRenderingContext2D, w: number, h: number, time: number, angle: number, tilt: number,
 ) {
   const { rings, lineWidth } = projectKnot(w, h, time, angle, tilt);
   ctx.fillStyle = ink;
@@ -139,7 +139,9 @@ export function field(ctx: Context, w: number, h: number, x: number, y: number, 
   const radiusSquared = (size * .43) ** 2;
   const lift = size * k * .077;
   const cx = w * x, cy = h * y + lift;
-  const samples = size < 125 ? 2 : size < 400 ? 4 : 5;
+  const samples = size < 125 ? 2 : size < 550 ? 3 : 4;
+  const step = unit / samples;
+  ctx.lineJoin = "bevel";
   ctx.fillStyle = "#1b1b1b";
   ctx.fillRect(0, 0, w, h);
   ctx.lineWidth = clamp(size / 485, .66, 1.5);
@@ -148,28 +150,43 @@ export function field(ctx: Context, w: number, h: number, x: number, y: number, 
   for (const horizontal of [false, true]) {
     const length = horizontal ? w : h, breadth = horizontal ? h : w;
     ctx.strokeStyle = horizontal ? "rgba(239,239,231,.71)" : "rgba(215,215,211,.56)";
-    ctx.beginPath();
     for (let i = -pad; i <= breadth / unit + pad; i++) {
       const line = i * unit;
       const margin = pad * unit;
+      const offset = line - (horizontal ? cy : cx);
+      const axis = horizontal ? cx : cy;
+      // Skip overscan lines only when even their maximum deflection cannot
+      // reach the viewport. Beyond the field, one sample per grid unit suffices.
+      const outside = Math.max(-line, line - breadth);
+      if (outside > 2 && (!k || Math.abs(offset) > size * 1.25)) continue;
+      ctx.beginPath();
       if (!k) {
         ctx.moveTo(horizontal ? 0 : line, horizontal ? line : 0);
         ctx.lineTo(horizontal ? length : line, horizontal ? line : length);
+        ctx.stroke();
         continue;
       }
-      for (let t = -margin; t <= length + margin; t += unit / samples) {
+      let previousOutside = true;
+      let px = 0, py = 0;
+      for (let t = -margin; t <= length + margin;) {
         const dx = (horizontal ? t : line) - cx, dy = (horizontal ? line : t) - cy;
-        const falloff = Math.exp(-(dx * dx + dy * dy) / radiusSquared);
-        const scale = 1 / (1 + k * 2.9 * falloff);
-        const angle = k * falloff * 1.18;
+        const distance = ((t - axis) ** 2 + offset * offset) / radiusSquared;
+        const falloff = distance > 13 ? 0 : Math.exp(-distance);
+        const force = k * falloff;
+        const scale = 1 / (1 + 2.9 * force);
+        const angle = force * 1.18;
         const cos = Math.cos(angle) * scale, sin = Math.sin(angle) * scale;
-        const px = cx + dx * cos - dy * sin;
-        const py = cy + dy * cos + dx * sin - falloff * lift;
-        if (t === -margin) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
+        const u = cx + dx * cos - dy * sin;
+        const v = cy + dy * cos + dx * sin - falloff * lift;
+        const clipped = u < -unit || u > w + unit || v < -unit || v > h + unit;
+        if (previousOutside && !clipped) ctx.moveTo(px, py);
+        if (!previousOutside || !clipped) ctx.lineTo(u, v);
+        px = u; py = v;
+        previousOutside = clipped;
+        t += distance > 5 ? unit : step;
       }
+      ctx.stroke();
     }
-    ctx.stroke();
   }
   ctx.fillStyle = accent;
   ctx.beginPath();

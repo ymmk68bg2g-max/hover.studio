@@ -1,6 +1,7 @@
 /** Canvas renderer used by the three additional LAB⁺ experiments.
  * All state and observers belong to one mounted scene. No global input listeners.
  */
+import { FrameBudget } from "./quality";
 export type ExtraKind = "liquid-distortion" | "scroll-story" | "depth-motion";
 type Locale = "ua" | "en";
 export type ExtraState = { value: number; paused: boolean; suspended: boolean; locale: Locale };
@@ -9,6 +10,8 @@ type Options = ExtraState & {
   change: (value: number) => void;
   interrupted: (lost: boolean) => void;
   asset?: (key: string) => string;
+  initialPointer?: () => PointerEvent | undefined;
+  painted?: () => void;
   failed: () => void;
 };
 type Ctx = CanvasRenderingContext2D;
@@ -32,14 +35,32 @@ function cover(g: Ctx, img: HTMLImageElement,w: number,h: number){
 
 // A damped, two-buffer height field. Each output pixel samples a different
 // location of the metal surface according to the local wave normal.
-function fluid(g: Ctx,img: HTMLImageElement,w: number,h: number) {
+type Waves = { a: Float32Array; b: Float32Array; nx: number; ny: number };
+function fluid(g: Ctx,img: HTMLImageElement,w: number,h: number,old?: Waves) {
   const stride=Math.max(4,Math.round(Math.max(w,h)/212));
   const nx=Math.ceil(w/stride)+4,ny=Math.ceil(h/stride)+4;
   let a=new Float32Array(nx*ny),b=new Float32Array(a.length);
+  // Carry both height and velocity across quality changes and rotation.
+  if(old){
+    for(let j=1;j<ny-1;j++){
+      const row=Math.round(j*(old.ny-1)/(ny-1))*old.nx;
+      for(let i=1;i<nx-1;i++){
+        const src=row+Math.round(i*(old.nx-1)/(nx-1));
+        a[j*nx+i]=old.a[src];b[j*nx+i]=old.b[src];
+      }
+    }
+  }
   const dx=new Float32Array(a.length),dy=new Float32Array(a.length);
   cover(g,img,w,h);
   const base=g.getImageData(0,0,w,h),source=new Uint32Array(base.data.buffer);
   const picture=g.createImageData(w,h),dest=new Uint32Array(picture.data.buffer);
+  // Keep a single upload rectangle, including the previous wave's footprint
+  // so pixels return to their original colour when the wave moves away.
+  let prevL=w,prevT=h,prevR=0,prevB=0;
+  function restore(){
+    if(prevR>prevL)g.putImageData(base,0,0,prevL,prevT,prevR-prevL,prevB-prevT);
+    prevL=w;prevT=h;prevR=prevB=0;
+  }
   function impulse(x: number,y: number,r: number,power: number) {
     const u=x*w/stride+1,v=y*h/stride+1;
     for(let j=Math.max(1,Math.floor(v-r));j<=Math.min(ny-2,v+r);j++){
@@ -61,30 +82,45 @@ function fluid(g: Ctx,img: HTMLImageElement,w: number,h: number) {
     const tmp=a;a=b;b=tmp;
   }
   function paint(power: number){
-    if(power<=0){g.putImageData(base,0,0);return;}
+    if(power<=0){restore();return;}
     const amplitude=power*Math.min(w,h)*.042;
     for(let i=nx+1;i<a.length-nx-1;i++){
       dx[i]=(a[i+1]-a[i-1])*amplitude;
       dy[i]=(a[i+nx]-a[i-nx])*amplitude;
     }
-    for(let y=0;y<h;y++){
-      const j=(y/stride)|0,fy=y/stride-j;
-      for(let col=0;col<w;col+=stride){
-        const n=(j+1)*nx+1+col/stride;
-        const ox=dx[n]+(dx[n+nx]-dx[n])*fy,oy=dy[n]+(dy[n+nx]-dy[n])*fy;
-        const sx=(dx[n+1]+(dx[n+1+nx]-dx[n+1])*fy-ox)/stride;
-        const sy=(dy[n+1]+(dy[n+1+nx]-dy[n+1])*fy-oy)/stride;
+    let l=w,t=h,r=0,bottom=0;
+    // Within each grid cell the displacement is bilinear. If all corners
+    // round to the original pixel, the entire cell can be skipped exactly.
+    for(let row=0,j=nx+1;row<h;row+=stride,j+=nx){
+      const endY=Math.min(row+stride,h);
+      for(let col=0,n=j;col<w;col+=stride,n++){
+        if(Math.abs(dx[n])<.5 && Math.abs(dx[n+1])<.5 &&
+           Math.abs(dx[n+nx])<.5 && Math.abs(dx[n+nx+1])<.5 &&
+           Math.abs(dy[n])<.5 && Math.abs(dy[n+1])<.5 &&
+           Math.abs(dy[n+nx])<.5 && Math.abs(dy[n+nx+1])<.5)continue;
+        if(!r)dest.set(source);
         const end=Math.min(stride,w-col);
-        for(let k=0;k<end;k++){
-          const X=clamp(Math.round(col+k+ox+k*sx),0,w-1);
-          const Y=clamp(Math.round(y+oy+k*sy),0,h-1);
-          dest[y*w+col+k]=source[Y*w+X];
+        l=Math.min(l,col);t=Math.min(t,row);r=Math.max(r,col+end);bottom=endY;
+        for(let y=row;y<endY;y++){
+          const fy=(y-row)/stride;
+          const ox=dx[n]+(dx[n+nx]-dx[n])*fy,oy=dy[n]+(dy[n+nx]-dy[n])*fy;
+          const sx=(dx[n+1]+(dx[n+1+nx]-dx[n+1])*fy-ox)/stride;
+          const sy=(dy[n+1]+(dy[n+1+nx]-dy[n+1])*fy-oy)/stride;
+          const u=col+ox+.5,v=y+oy+.5,offset=y*w+col;
+          for(let k=0;k<end;k++){
+            const X=Math.max(0,Math.min(w-1,(u+k+k*sx)|0));
+            const Y=Math.max(0,Math.min(h-1,(v+k*sy)|0));
+            dest[offset+k]=source[Y*w+X];
+          }
         }
       }
     }
-    g.putImageData(picture,0,0);
+    if(!r){restore();return;}
+    const left=Math.min(l,prevL),top=Math.min(t,prevT);
+    g.putImageData(picture,0,0,left,top,Math.max(r,prevR)-left,Math.max(bottom,prevB)-top);
+    prevL=l;prevT=t;prevR=r;prevB=bottom;
   }
-  return { advance, impulse, paint, clear(){a.fill(0);b.fill(0);g.putImageData(base,0,0);} };
+  return { advance, impulse, paint, snapshot:()=>({a,b,nx,ny}), clear(){a.fill(0);b.fill(0);restore();} };
 }
 
 // The four transparent components are modelled at the same orthographic
@@ -160,38 +196,65 @@ function cabin(g:Ctx, x:number, y:number, size:number, tangent:number, swing:num
   g.fillStyle="#161616";g.textAlign="center";g.font='bold 7.1px Arial,sans-serif';g.fillText("HOVER",0,98);
   g.restore();
 }
-function valley(g:Ctx,images:HTMLImageElement[],w:number,h:number,x:number,y:number,depth:number) {
+function createValley(g:Ctx,images:HTMLImageElement[],w:number,h:number) {
   const s=Math.min(w,h);
   const bg=g.createLinearGradient(0,0,0,h*.68);
   bg.addColorStop(0,"#d5d6d1");bg.addColorStop(.66,"#faf4e6");bg.addColorStop(1,"#f1ede4");
-  g.fillStyle=bg;g.fillRect(0,0,w,h);
-  const mx=x*depth,my=y*depth;
-  disk(g,w*.385-mx*.006*s,h*.345-my*.006*s,s*.186,"#ff4a17");
   const iw=Math.max(w*1.22,h*1.77),ih=iw*1010/2320;
   const Y=h*.495-ih*.478;
-  for(let i=0;i<4;i++){
-    const k=[.014,.036,.067,.104][i],left=(w-iw)/2-mx*s*k,top=Y-my*s*k*.55;
-    g.drawImage(images[i],left,top,iw,ih);
-    if(top+ih<h)g.drawImage(images[i],0,images[i].naturalHeight-3,images[i].naturalWidth,3,left,top+ih-1,iw,h-top-ih+1);
+  // Skip transparent sky and terrain hidden by the next opaque ridge.
+  // These bounds include the maximum relative travel between layers.
+  const layers=images.map((img,i)=>{
+    const k=[.014,.036,.067,.104][i];
+    const start=[.18,.30,.415,.34][i],end=[.70,.74,.79,1][i];
+    return {img,k,sy:start*img.naturalHeight,sh:(end-start)*img.naturalHeight,
+      dy:start*ih,dh:(end-start)*ih};
+  });
+  // The forest has one parallax depth. Rasterize once, only allocating
+  // the bottom area and the margin swept out by lateral/vertical travel.
+  const pad=Math.ceil(s*.185)+2,base=Math.floor(h*.64-s*.34);
+  const forest=document.createElement("canvas");
+  forest.width=w+2*pad;forest.height=h-base+Math.ceil(s*.073)+2;
+  const trees=forest.getContext("2d");
+  if(trees){
+    trees.translate(pad,-base);
+    drawForest(trees,w,h,s);
   }
-  const h0=h*.171-my*.075*s, rise=h*.195;
-  const cable=(t:number)=>h0+rise*(t-.35)+s*.17*t*(1-t);
-  g.strokeStyle="#1a1c1d";g.lineWidth=Math.max(.9,s*.0034);
-  for(const d of [0,-s*.014]){
-    g.beginPath();g.moveTo(-1,cable(0)+d);g.quadraticCurveTo(w*.5,h0+rise*.15+s*.085+d,w+1,cable(1)+d);g.stroke();
-  }
-  const t=.659-mx*.174*s/w;
-  cabin(g,w*t,cable(t),s*.188,Math.atan((rise+s*.17*(1-2*t))/w),mx*.062);
-  for(let i=0;i<5;i++){
-    const bx=w*.206+[-.093,-.05,.01,.062,.098][i]*s-.135*s*mx;
-    const by=h*.258+[.024,-.017,.019,-.025,-.001][i]*s-.074*s*my;
-    const b=s*(i%2?.009:.014);
-    g.lineWidth=Math.max(1,s*.0024);g.beginPath();g.moveTo(bx-b,by-b*.39);g.quadraticCurveTo(bx,by-b*.25,bx,by+b*.21);
-    g.quadraticCurveTo(bx+b*.36,by-b*.5,bx+b,by-b*.6);g.stroke();
-  }
-  // Frame the view with a near tree line, leaving the valley open.
+  return function valley(x:number,y:number,depth:number) {
+    g.fillStyle=bg;g.fillRect(0,0,w,h);
+    const mx=x*depth,my=y*depth;
+    disk(g,w*.385-mx*.006*s,h*.345-my*.006*s,s*.186,"#ff4a17");
+    for(let i=0;i<layers.length;i++){
+      const {img,k,sy,sh,dy,dh}=layers[i],left=(w-iw)/2-mx*s*k,top=Y-my*s*k*.55;
+      g.drawImage(img,0,sy,img.naturalWidth,sh,left,top+dy,iw,dh);
+      if(i===3&&top+ih<h)g.drawImage(img,0,img.naturalHeight-3,img.naturalWidth,3,left,top+ih-1,iw,h-top-ih+1);
+    }
+    const h0=h*.171-my*.075*s, rise=h*.195;
+    const cable=(t:number)=>h0+rise*(t-.35)+s*.17*t*(1-t);
+    g.strokeStyle="#1a1c1d";g.lineWidth=Math.max(.9,s*.0034);
+    for(const d of [0,-s*.014]){
+      g.beginPath();g.moveTo(-1,cable(0)+d);g.quadraticCurveTo(w*.5,h0+rise*.15+s*.085+d,w+1,cable(1)+d);g.stroke();
+    }
+    const t=.659-mx*.174*s/w;
+    cabin(g,w*t,cable(t),s*.188,Math.atan((rise+s*.17*(1-2*t))/w),mx*.062);
+    for(let i=0;i<5;i++){
+      const bx=w*.206+[-.093,-.05,.01,.062,.098][i]*s-.135*s*mx;
+      const by=h*.258+[.024,-.017,.019,-.025,-.001][i]*s-.074*s*my;
+      const b=s*(i%2?.009:.014);
+      g.lineWidth=Math.max(1,s*.0024);g.beginPath();g.moveTo(bx-b,by-b*.39);g.quadraticCurveTo(bx,by-b*.25,bx,by+b*.21);
+      g.quadraticCurveTo(bx+b*.36,by-b*.5,bx+b,by-b*.6);g.stroke();
+    }
+    if(trees)g.drawImage(forest,-mx*s*.185-pad,-my*s*.073+base);
+    else {
+      g.save();g.translate(-mx*s*.185,-my*s*.073);
+      drawForest(g,w,h,s);g.restore();
+    }
+  };
+}
+
+function drawForest(g:Ctx,w:number,h:number,s:number){
   const tree=(u:number)=>h*(.79+.13*Math.cos((u-.45)*Math.PI*1.92)+.018*Math.sin(u*41));
-  g.save();g.translate(-mx*s*.185,-my*s*.073);g.fillStyle="#111314";
+  g.fillStyle="#111314";
   g.beginPath();g.moveTo(-s*.23,h*1.16);
   for(let j=-24;j<=124;j++)g.lineTo(j*w/100,tree(j/100));
   g.lineTo(w+s*.23,h*1.16);g.fill();
@@ -213,18 +276,20 @@ function valley(g:Ctx,images:HTMLImageElement[],w:number,h:number,x:number,y:num
     }
     g.fill();
   }
-  g.restore();
 }
 
 export function mountExtra(canvas:HTMLCanvasElement,kind:ExtraKind,opt:Options){
-  const g=canvas.getContext("2d",{alpha:false});
-  if(!g){opt.failed();return;}
   const liquid=kind==="liquid-distortion",story=kind==="scroll-story",preview=opt.preview;
+  const g=canvas.getContext("2d",{alpha:false,willReadFrequently:liquid});
+  if(!g){opt.failed();return;}
+  const budget=new FrameBudget();
+  let painted=false, pendingImpact=false;
   let state:ExtraState=opt,started=false,ready=false,visible=false,disposed=false,dirty=true;
   let w=0,h=0,raf=0,last=0,taps=0,ttl=0,held:number|null=null,pressX=0,pressY=0,at=0;
   let pixelRatio=1;
   let moved=false,x=.5,y=.5,tx=x,ty=y,p=preview&&story?.87:state.value/100,goal=p;
   let ripple:ReturnType<typeof fluid>|undefined;
+  let valley:ReturnType<typeof createValley>|undefined;
   const images:HTMLImageElement[]=[];
   const events=new AbortController(),signal=events.signal;
   let lost=false;
@@ -234,10 +299,14 @@ export function mountExtra(canvas:HTMLCanvasElement,kind:ExtraKind,opt:Options){
     if(!active()||raf)return;
     if(!started){
       started=true;
-      const assets=files[kind].map(key=>new Promise<HTMLImageElement>((yes,no)=>{
-        const img=new Image();img.onload=()=>yes(img);img.onerror=no;
-        img.decoding="async";img.src=opt.asset?.(key)??("/lab/extra/"+key+".webp");
-      }));
+      const assets=files[kind].map(async key=>{
+        const img=new Image();
+        const url=preview ? "/lab/thumb/"+(liquid?kind:key)+".webp" : "/lab/extra/"+key+".webp";
+        img.decoding="async";
+        img.src=opt.asset?.(key)??url;
+        await img.decode();
+        return img;
+      });
       void Promise.all(assets).then(loaded=>{
         if(disposed)return;
         images.push(...loaded);ready=true;queue();
@@ -249,15 +318,22 @@ export function mountExtra(canvas:HTMLCanvasElement,kind:ExtraKind,opt:Options){
     raf=0;
     if(!active())return;
     try{
+      if(!preview&&!story&&last&&!state.paused&&budget.sample(now))dirty=true;
       if(dirty){
         const cw=canvas.clientWidth,ch=canvas.clientHeight;
         if(!cw||!ch)return;
-        const limit=preview?355000:liquid?920000:2000000;
-        const d=Math.min(devicePixelRatio||1,2,Math.sqrt(limit/(cw*ch)));
+        const limit=preview?355000:liquid?520000:story?2000000:1100000;
+        const d=Math.min(devicePixelRatio||1,2,Math.sqrt(limit/(cw*ch)))*budget.scale;
         w=canvas.width=Math.max(1,Math.round(cw*d));h=canvas.height=Math.max(1,Math.round(ch*d));
         pixelRatio=w/cw;
-        if(liquid)ripple=fluid(g!,images[0],w,h);
+        if(liquid)ripple=fluid(g!,images[0],w,h,ttl>0?ripple?.snapshot():undefined);
+        else if(!story)valley=createValley(g!,images,w,h);
         dirty=false;
+      }
+      if(!painted){
+        const pointer=opt.initialPointer?.();
+        if(pointer)point(pointer);
+        if(pendingImpact)nudge(tx,ty,true);
       }
       const dt=last?Math.min(55,now-last):16.7;last=now;
       const k = state.paused || (liquid && state.value === 0) ? 1 : 1 - Math.exp(-dt * .014);
@@ -272,13 +348,16 @@ export function mountExtra(canvas:HTMLCanvasElement,kind:ExtraKind,opt:Options){
         }
         if(ttl>0)ripple.paint(p*Math.min(1,ttl/450));else ripple.clear();
       }else if(story)optics(g!,images,w,h,p,preview,state.locale,pixelRatio);
-      else valley(g!,images,w,h,x*2-1,y*2-1,p);
-      if(!state.paused&&(settling||ttl>0))queue();else last=0;
+      else valley?.(x*2-1,y*2-1,p);
+      if(!painted){painted=true;opt.painted?.();}
+      if(!state.paused&&(settling||ttl>0))queue();
+      else {last=0;budget.reset();}
     }catch{fail();}
   }
   function nudge(u:number,v:number,impact=false){
     if(liquid&&state.value===0)return;
     tx=clamp(u);ty=clamp(v);
+    if(liquid&&!ripple)pendingImpact=true;
     if(ripple){
       if(state.paused)ripple.clear();
       ripple.impulse(tx,ty,impact?10:7,impact?4.6:1.24);
@@ -314,7 +393,7 @@ export function mountExtra(canvas:HTMLCanvasElement,kind:ExtraKind,opt:Options){
   canvas.addEventListener("pointermove",e=>point(e),{signal});
   canvas.addEventListener("pointerleave",e=>{
     // Touch browsers fire pointerleave on lift. Keep the chosen viewpoint.
-    if(held!==null||(!preview&&e.pointerType==="touch"))return;
+    if(held!==null||e.pointerType==="touch")return;
     if(preview&&story)goal=.87;
     else if(!story&&!liquid){tx=.5;ty=.5;}
     queue();
@@ -359,10 +438,10 @@ export function mountExtra(canvas:HTMLCanvasElement,kind:ExtraKind,opt:Options){
       if(story)change(goal+(a-b)*.05);else nudge(tx+a*.08,ty-b*.08,true);
     },{signal});
   }
-  const resize=new ResizeObserver(()=>{dirty=true;queue();});
+  const resize=new ResizeObserver(()=>{budget.restart();dirty=true;queue();});
   resize.observe(canvas);
   function sync(){
-    if(active())queue();else{cancelAnimationFrame(raf);raf=0;last=0;}
+    if(active())queue();else{cancelAnimationFrame(raf);raf=0;last=0;budget.reset();}
   }
   const io=new IntersectionObserver(([e])=>{visible=e.isIntersecting;sync();});
   io.observe(canvas);
@@ -391,7 +470,7 @@ export function mountExtra(canvas:HTMLCanvasElement,kind:ExtraKind,opt:Options){
     },
     dispose(){
       disposed=true;events.abort();io.disconnect();resize.disconnect();
-      cancelAnimationFrame(raf);images.length=0;ripple=undefined;
+      cancelAnimationFrame(raf);images.length=0;ripple=undefined;valley=undefined;
     }
   };
 }

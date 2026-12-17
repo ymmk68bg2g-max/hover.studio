@@ -28,7 +28,9 @@ out vec4 pixel;
 void main() { pixel = vec4(color, 1.0); }`;
 
 function disk() {
-  const segments = 112;
+  // At a 140-device-pixel ring radius the chord error is below 0.14 px.
+  // This cuts both vertex and triangle work without removing any rings.
+  const segments = 72;
   const vertices = [0, 0, 0, 0], indices = [];
   for (let i = 0; i < segments; i++) {
     const t = 2 * Math.PI * i / segments;

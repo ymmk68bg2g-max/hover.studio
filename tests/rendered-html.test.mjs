@@ -70,7 +70,8 @@ test("client labels and testimonials use the shared text roles in both languages
 });
 
 test("LAB has six ordered previews, shared navigation and footer, with gallery media confined to LAB", async () => {
-  const galleryMedia = /data-experiment=|\/lab\/(?:(?:control|wire)\.webp|extra\/)/;
+  const fullMedia = /\/lab\/(?:(?:control|wire)\.webp|extra\/)/;
+  const galleryMedia = /data-experiment=|\/lab\/(?:(?:control|wire)\.webp|(?:extra|thumb)\/)/;
   for (const locale of locales) {
     const { html, response } = await render(`/${locale}/lab`);
     assert.equal(response.status, 200);
@@ -83,7 +84,10 @@ test("LAB has six ordered previews, shared navigation and footer, with gallery m
     assert.deepEqual(Array.from(html.matchAll(/data-experiment="([^"]+)"/g), match => match[1]),
       ["kinetic-type", "gravity-grid", "product-reveal", "liquid-distortion", "scroll-story", "depth-motion"]);
     assert.ok(html.includes(locale === "ua" ? "Експерименти з типографікою" : "Experiments in typography"));
-    assert.ok(html.includes('/lab/control.webp') && html.includes('/lab/wire.webp'));
+    assert.doesNotMatch(html, fullMedia);
+    for (const file of ["control", "wire", "liquid-distortion", "scroll-story", "depth-motion"]) {
+      assert.ok(html.includes(`/lab/thumb/${file}.webp`));
+    }
     const home = await render(`/${locale}`);
     assert.equal(tagsForLab(home.html, locale).length, 2);
     assert.doesNotMatch(home.html, galleryMedia);
