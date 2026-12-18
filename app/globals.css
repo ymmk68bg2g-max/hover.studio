@@ -2923,7 +2923,7 @@ body:has(.featured-lightbox) [data-slot="dialog-overlay"] {
 
 .footer-grid {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr 1fr;
+  grid-template-columns: 2fr minmax(max-content, 1fr) 1fr 1fr;
   align-items: first baseline;
   gap: 2rem;
   padding: 2rem 0 5rem;
@@ -2932,6 +2932,16 @@ body:has(.featured-lightbox) [data-slot="dialog-overlay"] {
   font-family: "IBM Plex Mono", monospace;
   font-size: 0.68rem;
   line-height: 1.6;
+}
+
+.footer-hours {
+  margin-top: 1.45em;
+}
+
+.footer-hours > span {
+  display: block;
+  color: var(--paper);
+  white-space: nowrap;
 }
 
 .footer-grid nav {
@@ -4532,6 +4542,10 @@ body:has(.featured-lightbox) [data-slot="dialog-overlay"] {
 }
 
 @media (max-width: 900px) and (min-width: 761px) {
+  .footer-grid {
+    column-gap: 1.25rem;
+  }
+
   .case-section-intro {
     grid-template-columns: 1fr;
     align-items: start;

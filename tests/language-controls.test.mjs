@@ -144,9 +144,20 @@ for (const locale of ["ua", "en"]) {
       const action = p.walk(p.header, n => n.props?.["data-header-action"])[0];
       const target = { home: "#contact", default: "#contact", service: `/${locale}#services`, project: `/${locale}#work`, lab: `/${locale}#contact`, insights: `/${locale}#contact` };
       assert.equal(action.props.href, target[pageKind]);
-      const footerInsights = p.walk(p.footer, n => n.props?.href === `/${locale}/insights`);
-      assert.equal(footerInsights.length, 1);
-      assert.equal(footerInsights[0].props.children, locale === "ua" ? "ЖУРНАЛ" : "INSIGHTS");
+      const footerLinks = p.walk(p.footer, n => n.type?.name === "NavigationLink").map(n => n.type(n.props));
+      const headerLinks = p.walk(navs[0], n => n.type?.name === "NavigationLink");
+      assert.deepEqual(footerLinks.map(n => n.props.href), headerLinks.map(n => n.props.href));
+      const [, , footerLab, footerInsights] = footerLinks;
+      assert.equal(footerLab.props["aria-label"], "LAB⁺");
+      assert.equal(footerLab.props["aria-current"], lab ? "page" : undefined);
+      assert.equal(footerInsights.props.children, locale === "ua" ? "ЖУРНАЛ" : "INSIGHTS");
+      assert.equal(footerInsights.props["aria-current"], journal ? "page" : undefined);
+      footerLab.props.onNavigate(click());
+      assert.deepEqual(p.calls, lab ? [["anchor", "#top"]] : [["lab-navigation", `/${locale}/lab`], ["save-draft", "lab"]]);
+      p.clearCalls();
+      footerInsights.props.onNavigate(click());
+      assert.deepEqual(p.calls.filter(c => c[0] === "save-draft"), [["save-draft"]]);
+      p.clearCalls();
       if (journal) assert.equal(p.walk(p.footer, n => n.props?.href === `/${locale}#contact`).length, 1);
       if (lab) {
         const logo = p.walk(p.header, n => n.type === "wordmark")[0];
@@ -155,8 +166,6 @@ for (const locale of ["ua", "en"]) {
         logo.props.onNavigate();
         action.type(action.props).props.onNavigate();
         assert.deepEqual(p.calls, [["lab-navigation", `/${locale}#top`], ["lab-navigation", `/${locale}#contact`]]);
-        const footerLinks = p.walk(p.footer, n => n.type?.name === "NavigationLink");
-        assert.deepEqual(footerLinks.map(n => n.props.href), ["work", "services", "about", "contact"].map(id => `/${locale}#${id}`));
       }
     }
   });

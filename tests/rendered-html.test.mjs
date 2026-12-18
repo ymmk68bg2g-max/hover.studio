@@ -79,7 +79,7 @@ test("LAB has six ordered previews, shared navigation and footer, with gallery m
     assert.equal(occurrences(html, "<footer"), 1);
     assert.doesNotMatch(html, /<form\b|<iframe\b|data:image\/webp;base64/);
     assert.ok(html.includes('data-header-context="lab"'));
-    assert.equal(tagsForLab(html, locale).length, 2);
+    assert.equal(tagsForLab(html, locale).length, 3);
     assert.ok(tagsForLab(html, locale).every(a => a.includes('aria-current="page"')));
     assert.deepEqual(Array.from(html.matchAll(/data-experiment="([^"]+)"/g), match => match[1]),
       ["kinetic-type", "gravity-grid", "product-reveal", "liquid-distortion", "scroll-story", "depth-motion"]);
@@ -89,7 +89,7 @@ test("LAB has six ordered previews, shared navigation and footer, with gallery m
       assert.ok(html.includes(`/lab/thumb/${file}.webp`));
     }
     const home = await render(`/${locale}`);
-    assert.equal(tagsForLab(home.html, locale).length, 2);
+    assert.equal(tagsForLab(home.html, locale).length, 3);
     assert.doesNotMatch(home.html, galleryMedia);
     const builder = await render(`/${locale}/project-builder`);
     assert.equal(tagsForLab(builder.html, locale).length, 0);
@@ -180,6 +180,8 @@ test("site pages inherit one contact section and one shared footer", async () =>
     const footer = html.match(/<footer\b[^>]*data-site-footer="true"[^>]*>[\s\S]*?<\/footer>/)?.[0] ?? "";
 
     assert.doesNotMatch(footer, /UPWORK|LINKEDIN|ЧЕРНЕТКА|DRAFT/, `${route}: footer labels`);
+    const hours = footer.match(/<p class="footer-hours">([\s\S]*?)<\/p>/)?.[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+    assert.equal(hours, locale === "ua" ? "ПН–СБ / 10:00–19:00 ЗА КИЇВСЬКИМ ЧАСОМ" : "MON–SAT / 10:00–19:00 KYIV TIME", route);
 
     assert.equal(response.status, 200, route);
     assert.equal(occurrences(html, "data-site-header=\"true\""), 1, route);
