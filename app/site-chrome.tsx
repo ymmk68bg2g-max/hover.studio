@@ -214,11 +214,13 @@ function useSiteNavigation(locale: SiteLocale, pageKind: SitePageKind) {
         : id === "insights" ? () => saveBuilderDraft() : undefined,
     };
   };
-  return { t, isHome, isLab, inJournal, navItems, linkFor };
+  const homeHref = isHome ? "#top" : `/${locale}#top`;
+  const returnHome = isHome ? undefined : () => prepareLabNavigation(homeHref);
+  return { t, isHome, isLab, inJournal, navItems, linkFor, homeHref, returnHome };
 }
 
 export function SiteHeader({ locale, pageKind, languageHref }: SiteChromeProps) {
-  const { t, isHome, isLab, inJournal, navItems, linkFor } = useSiteNavigation(locale, pageKind);
+  const { t, isHome, isLab, inJournal, navItems, linkFor, homeHref, returnHome } = useSiteNavigation(locale, pageKind);
   const otherLocale: SiteLocale = locale === "en" ? "ua" : "en";
   const activeSection = inJournal ? "insights" : isLab ? "lab" : pageKind === "service" ? "services" : pageKind === "project" ? "work" : null;
   const [menuOpen, setMenuOpen] = useState(false);
@@ -245,7 +247,6 @@ export function SiteHeader({ locale, pageKind, languageHref }: SiteChromeProps) 
   const currentFor = (id: string) => activeNav !== id ? undefined
     : id === "insights" ? (languageHref.endsWith("/insights") ? "page" : "location")
     : id === "lab" ? "page" : "location";
-  const homeHref = isHome ? "#top" : isLab || inJournal ? `/${locale}#top` : `/${locale}`;
   const action = pageKind === "service"
     ? { href: `/${locale}#services`, label: t.backServices }
     : pageKind === "project"
@@ -428,7 +429,6 @@ export function SiteHeader({ locale, pageKind, languageHref }: SiteChromeProps) 
   };
 
   const closeForNavigation = () => flushSync(closeMenu);
-  const returnHome = isLab || inJournal ? () => prepareLabNavigation(homeHref) : undefined;
 
   return (
     <>
@@ -582,16 +582,18 @@ export function SiteHeader({ locale, pageKind, languageHref }: SiteChromeProps) 
 }
 
 export function SiteFooter({ locale, pageKind, languageHref }: SiteChromeProps) {
-  const { t, isHome, isLab, inJournal, navItems, linkFor } = useSiteNavigation(locale, pageKind);
+  const { t, isHome, isLab, inJournal, navItems, linkFor, homeHref, returnHome } = useSiteNavigation(locale, pageKind);
   const otherLocale: SiteLocale = locale === "en" ? "ua" : "en";
-  const brandHref = isHome ? "#top" : isLab || inJournal ? `/${locale}#top` : `/${locale}`;
+  const isPrivacy = languageHref.endsWith("/privacy");
   const currentPage = isLab ? "lab" : inJournal && languageHref.endsWith("/insights") ? "insights" : null;
   const privacyLabel = privacyPublicationStatus === "draft" ? t.privacyDraft : t.privacy;
 
   return (
     <footer className="footer" data-site-footer data-scroll-region="footer">
       <div className="footer-top">
-        <Link href={brandHref} className="footer-brand" onNavigate={isLab || inJournal ? () => prepareLabNavigation(brandHref) : undefined}>HOVER.STUDIO</Link>
+        {isHome
+          ? <a className="footer-brand" href={homeHref}>HOVER.STUDIO</a>
+          : <Link className="footer-brand" href={homeHref} onNavigate={returnHome}>HOVER.STUDIO</Link>}
         <a className="footer-link" href="#top">{t.top}{" "}<UiArrow direction="up" /></a>
       </div>
       <div className="footer-grid">
@@ -616,7 +618,13 @@ export function SiteFooter({ locale, pageKind, languageHref }: SiteChromeProps) 
               </NavigationLink>
             </div>
           ))}
-          {privacyPublicationStatus !== "hidden" ? <div className="footer-link-row"><Link className="footer-link" href={`/${locale}/privacy`}>{privacyLabel}</Link></div> : null}
+          {privacyPublicationStatus !== "hidden" && (
+            <div className="footer-link-row">
+              {isPrivacy
+                ? <a className="footer-link" href="#top" aria-current="page">{privacyLabel}</a>
+                : <Link className="footer-link" href={`/${locale}/privacy`}>{privacyLabel}</Link>}
+            </div>
+          )}
         </nav>
         <nav aria-label={t.socialNavigation}>
           <div className="footer-link-row"><TelegramLink locale={locale} placement="footer" /></div>

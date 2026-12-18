@@ -64,9 +64,12 @@ function storageKey() {
   return `${STORAGE_PREFIX}${window.location.pathname}${window.location.search}${window.location.hash}`;
 }
 
-function readSavedPosition(key: string) {
+type SavedPosition = number | "bottom";
+
+function readSavedPosition(key: string): SavedPosition | null {
   try {
     const value = window.sessionStorage.getItem(key);
+    if (value === "bottom") return value;
     if (value === null) return null;
     const position = Number(value);
     return Number.isFinite(position) && position >= 0 ? position : null;
@@ -77,7 +80,9 @@ function readSavedPosition(key: string) {
 
 function savePosition(key: string, position: number) {
   try {
-    window.sessionStorage.setItem(key, String(position));
+    // A tablet can rotate while the visitor is on another page.
+    const atBottom = position > 0 && document.documentElement.scrollHeight - window.innerHeight - position <= 1;
+    window.sessionStorage.setItem(key, atBottom ? "bottom" : String(position));
   } catch {
     // Navigation still works when session storage is unavailable.
   }
@@ -199,8 +204,17 @@ export function navigateToAnchor(href: string) {
 export function ScrollRestoration() {
   const pathname = usePathname();
   const previousPathname = useRef<string | null>(null);
-  const historyTraversalKey = useRef<string | null>(null);
+  const traversal = useRef<{ key: string; position: SavedPosition | null } | null>(null);
+  const handleTraversal = useRef<(() => void) | null>(null);
   const languageArrival = useRef<LanguagePosition | null>(null);
+
+  // Subscribe once, before the router. Its popstate handler can synchronously
+  // commit the new page and remove listeners registered by the previous route.
+  useLayoutEffect(() => {
+    const onPopState = () => handleTraversal.current?.();
+    window.addEventListener("popstate", onPopState, true);
+    return () => window.removeEventListener("popstate", onPopState, true);
+  }, []);
 
   useLayoutEffect(() => {
     const target = labNavigation;
@@ -217,13 +231,13 @@ export function ScrollRestoration() {
     const navigation = window.performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
     const legacy = window.performance as Performance & { navigation?: { type: number } };
     const isReload = isInitialRoute && (navigation?.type === "reload" || legacy.navigation?.type === 1);
-    const isBackForward = (isInitialRoute && (navigation?.type === "back_forward" || legacy.navigation?.type === 2))
-      || historyTraversalKey.current === storageKey();
-    historyTraversalKey.current = null;
+    const returning = traversal.current?.key === storageKey() ? traversal.current : null;
+    traversal.current = null;
+    const isBackForward = isInitialRoute && (navigation?.type === "back_forward" || legacy.navigation?.type === 2);
     // Capture before listeners can overwrite storage with hydration positions.
     const arrival = builderReturn?.path === pathname ? builderReturn : null;
     if (arrival) builderReturn = null;
-    const savedPosition = isReload || isBackForward ? readSavedPosition(storageKey()) : null;
+    const savedPosition = returning ? returning.position : isReload || isBackForward ? readSavedPosition(storageKey()) : null;
     const handoff = languageArrival.current?.target === window.location.href
       ? languageArrival.current : takeLanguagePosition();
     languageArrival.current = handoff;
@@ -232,7 +246,7 @@ export function ScrollRestoration() {
     let restoreFrame = 0;
     let restoring = false;
     let restoreKey = storageKey();
-    let traversedUrl: string | null = null;
+    let traversedUrl = returning ? window.location.href : null;
 
     const persist = () => {
       if (!restoring && window.location.pathname === pathname) savePosition(storageKey(), window.scrollY);
@@ -246,7 +260,7 @@ export function ScrollRestoration() {
       if (save && storageKey() === restoreKey) persist();
     };
 
-    const restore = (saved: number | null = null, language: LanguagePosition | null = null, opener: BuilderReturn | null = null) => {
+    const restore = (saved: SavedPosition | null = null, language: LanguagePosition | null = null, opener: BuilderReturn | null = null) => {
       stopRestore(false);
       restoreKey = storageKey();
       const anchorId = decodedHash();
@@ -277,11 +291,12 @@ export function ScrollRestoration() {
         }
         const anchor = saved === null && language === null ? document.getElementById(anchorId) : null;
         const headerHeight = document.querySelector<HTMLElement>("[data-site-header]")?.getBoundingClientRect().height ?? 0;
+        const savedTop = saved === "bottom" ? document.documentElement.scrollHeight - window.innerHeight : saved;
         const returnTop = targetNode && opener
-          ? opener.selector === ".menu-toggle" ? opener.position ?? saved ?? 0
+          ? opener.selector === ".menu-toggle" ? opener.position ?? savedTop ?? 0
             : flowTop(targetNode) - (opener.position ?? headerHeight + SECTION_ANCHOR_GAP)
           : null;
-        const target = returnTop ?? saved ?? (language ? languagePosition(language) : anchor
+        const target = returnTop ?? savedTop ?? (language ? languagePosition(language) : anchor
           ? anchorPosition(anchor, anchorId, headerHeight)
           : null);
         const geometry = `${target}:${headerHeight}:${document.documentElement.scrollHeight}:${window.innerHeight}`;
@@ -305,7 +320,10 @@ export function ScrollRestoration() {
       restoreFrame = window.requestAnimationFrame(align);
     };
 
-    const onAnchorNavigation = () => restore();
+    const onAnchorNavigation = () => {
+      traversedUrl = null;
+      restore();
+    };
     const onHashChange = () => {
       if (traversedUrl === window.location.href) {
         traversedUrl = null;
@@ -313,11 +331,17 @@ export function ScrollRestoration() {
       }
       restore();
     };
-    const onPopState = () => {
+    handleTraversal.current = () => {
       labNavigation = null;
-      historyTraversalKey.current = storageKey();
+      const key = storageKey();
+      const position = readSavedPosition(key);
       traversedUrl = window.location.href;
-      if (window.location.pathname === pathname) restore(readSavedPosition(storageKey()));
+      if (window.location.pathname === pathname) {
+        traversal.current = null;
+        restore(position);
+      } else {
+        traversal.current = { key, position };
+      }
     };
     const onClick = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -347,7 +371,6 @@ export function ScrollRestoration() {
     document.addEventListener("click", onClick);
     window.addEventListener(ANCHOR_NAVIGATION, onAnchorNavigation);
     window.addEventListener("hashchange", onHashChange);
-    window.addEventListener("popstate", onPopState);
     window.addEventListener("pointerdown", onIntent, { passive: true });
     window.addEventListener("touchstart", onIntent, { passive: true });
     window.addEventListener("wheel", onIntent, { passive: true });
@@ -362,7 +385,7 @@ export function ScrollRestoration() {
       document.removeEventListener("click", onClick);
       window.removeEventListener(ANCHOR_NAVIGATION, onAnchorNavigation);
       window.removeEventListener("hashchange", onHashChange);
-      window.removeEventListener("popstate", onPopState);
+      handleTraversal.current = null;
       window.removeEventListener("pointerdown", onIntent);
       window.removeEventListener("touchstart", onIntent);
       window.removeEventListener("wheel", onIntent);

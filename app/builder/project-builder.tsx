@@ -6,7 +6,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import { commit } from "../enquiry";
 import { clearBuilderSession, setReturnFocus } from "../builder-entry";
 import { clearBuilderResult, stageBuilderResult } from "../builder-contact";
-import { prepareBuilderReturn } from "../scroll-restoration";
+import { prepareBuilderReturn, prepareLabNavigation } from "../scroll-restoration";
 import { Wordmark } from "../wordmark";
 import { ActionButtonArrow, UiArrow } from "../ui-arrow";
 import { PriceText } from "../price-text";
@@ -153,7 +153,7 @@ export function ProjectBuilder({ locale }: { locale: Locale }) {
     <div className={s.shell} ref={hydrate} data-builder-step={step} onClickCapture={guardPress}>
       <header className={s.header}>
         <div className={s.brand}>
-          <Wordmark href={`/${locale}`} onClick={event => {
+          <Wordmark href={`/${locale}#top`} onNavigate={() => prepareLabNavigation(`/${locale}#top`)} onClick={event => {
             if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.button !== 0) return;
             prepareBuilderReturn("", "");
             clearBuilderSession();

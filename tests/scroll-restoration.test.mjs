@@ -20,6 +20,7 @@ function page({ path = '/ua', hash = '', type = 'navigate', saved = null, labelP
   let wallTime = now;
   let effect;
   let cleanup;
+  let persistentCleanup;
   let refIndex = 0;
   const refs = [];
   class ElementMock {}
@@ -98,7 +99,10 @@ function page({ path = '/ua', hash = '', type = 'navigate', saved = null, labelP
       if (name === 'next/navigation') return { usePathname: () => url.pathname };
       if (name === 'react') return {
         useEffect: fn => { effect = fn; },
-        useLayoutEffect: fn => fn(),
+        useLayoutEffect: (fn, deps) => {
+          if (deps.length) fn();
+          else persistentCleanup ??= fn();
+        },
         useRef: initial => refs[refIndex++] ?? (refs[refIndex - 1] = { current: initial }),
       };
       throw new Error(name);
@@ -132,10 +136,46 @@ function page({ path = '/ua', hash = '', type = 'navigate', saved = null, labelP
     elapse: milliseconds => { wallTime += milliseconds; },
     now: () => wallTime,
     replayEffect: () => { cleanup(); mount(); },
-    unmount: () => cleanup(),
+    unmount: () => { cleanup(); persistentCleanup?.(); },
     move: y => { win.scrollY = y; win.dispatchEvent(new Event('scroll')); },
     traverse: href => { url = new URL(href, url); win.dispatchEvent(new Event('popstate')); win.dispatchEvent(new Event('hashchange')); },
   };
+}
+
+for (const lang of ['ua', 'en']) {
+  test(lang + ': Back survives synchronous router commit, rotation and a stale hash', () => {
+    const from = '/' + lang + '/work/roland#contact';
+    const p = page({path: from});
+    p.advance();
+    // Register the router after the root mounted, before the next page did.
+    p.win.addEventListener('popstate', () => p.commit(from), { once: true });
+    p.move(p.model.height - p.win.innerHeight);
+    p.commit('/' + lang + '/lab');
+    p.advance();
+    p.win.innerHeight = 1194;
+    p.traverse(from);
+    p.advance(2);
+    p.model.height += 1800;
+    p.advance();
+    assert.equal(p.win.scrollY, p.model.height - p.win.innerHeight);
+    assert.equal(p.doc.documentElement.dataset.scrollRestoring, undefined);
+    p.unmount();
+  });
+
+  test(lang + ': home and privacy links return to the top on every click', () => {
+    for (const path of ['/' + lang, '/' + lang + '/privacy']) {
+      const p = page({ path, hash: '#contact' });
+      p.advance();
+      for (let i = 0; i < 2; i++) {
+        p.move(p.model.height - p.win.innerHeight);
+        assert.ok(p.clickAnchor('#top').defaultPrevented);
+        p.advance();
+        assert.equal(p.win.location.hash, '#top');
+        assert.equal(p.win.scrollY, 0);
+      }
+      p.unmount();
+    }
+  });
 }
 
 test('LAB uses the requested fragment once, including on a cached route with an old hash', () => {

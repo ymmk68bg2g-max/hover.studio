@@ -179,6 +179,16 @@ test("site pages inherit one contact section and one shared footer", async () =>
     const isHome = route === `/${locale}`;
     const footer = html.match(/<footer\b[^>]*data-site-footer="true"[^>]*>[\s\S]*?<\/footer>/)?.[0] ?? "";
 
+    const homeTarget = isHome ? "#top" : `/${locale}#top`;
+    const logos = html.match(/<a\b[^>]*class="(?:wordmark|footer-brand)"[^>]*>/g) ?? [];
+    assert.equal(logos.length, 3, `${route}: header, mobile menu and footer logos`);
+    for (const link of logos) assert.ok(link.includes(`href="${homeTarget}"`), route);
+    if (route.endsWith("/privacy")) {
+      assert.match(footer, /<a\b(?=[^>]*aria-current="page")(?=[^>]*href="#top")[^>]*>/, route);
+    } else {
+      assert.ok(footer.includes(`href="/${locale}/privacy"`), route);
+    }
+
     assert.doesNotMatch(footer, /UPWORK|LINKEDIN|ЧЕРНЕТКА|DRAFT/, `${route}: footer labels`);
     const hours = footer.match(/<p class="footer-hours">([\s\S]*?)<\/p>/)?.[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
     assert.equal(hours, locale === "ua" ? "ПН–СБ / 10:00–19:00 ЗА КИЇВСЬКИМ ЧАСОМ" : "MON–SAT / 10:00–19:00 KYIV TIME", route);
