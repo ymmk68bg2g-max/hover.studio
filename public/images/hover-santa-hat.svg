@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 100">
+  <defs>
+    <linearGradient id="wool" x1="0" y1="0" x2=".45" y2="1">
+      <stop stop-color="#ff5621"/>
+      <stop offset=".58" stop-color="#f32b16"/>
+      <stop offset="1" stop-color="#bf1414"/>
+    </linearGradient>
+    <linearGradient id="trim" x1=".45" y1=".28" x2=".58" y2="1">
+      <stop stop-color="#fffefa"/>
+      <stop offset=".64" stop-color="#f6f3ee"/>
+      <stop offset="1" stop-color="#d8d3cd"/>
+    </linearGradient>
+    <radialGradient id="puff" cx=".36" cy=".22" r=".8">
+      <stop stop-color="#fff"/>
+      <stop offset=".64" stop-color="#faf8f3"/>
+      <stop offset="1" stop-color="#d8d3cd"/>
+    </radialGradient>
+  </defs>
+  <path fill="url(#wool)" d="M12 66C19 38 41 11 65 5c22-6 39 9 51 32q6 11 8 28L51 83Q42 64 44 44C33 47 24 57 21 69Z"/>
+  <path fill="#a91113" d="M16 64c9-18 21-24 34-34q-8 19 4 34l-6 6q-6-11-5-25-15 6-22 24Z"/>
+  <path fill="#ff8450" opacity=".65" d="M27 39C49 4 79-2 97 19 71 3 50 20 27 39Z"/>
+  <path fill="#c01610" d="M79 34q15 13 17 27l-30 7 51-5Q99 43 79 34Z"/>
+  <path fill="url(#trim)" stroke="#2c201b" stroke-opacity=".35" stroke-width="2.6"
+    d="M44 78c-1-5 3-10 9-12 17-7 47-12 63-10 8 0 12 4 13 11 2 9-1 15-9 15-22 0-41 5-60 13-9 4-15-2-16-10q-1-4 0-7Z"/>
+  <path fill="url(#puff)" stroke="#2c201b" stroke-opacity=".35" stroke-width="2.6"
+    d="M5 61q1-5 7-5 4-4 9-1 6-1 9 5 5 3 4 9 2 6-4 10-2 6-9 6-5 3-10-1-7 0-7-7-5-3-2-10 0-4 3-6Z"/>
+</svg>

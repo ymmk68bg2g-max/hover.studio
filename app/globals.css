@@ -262,6 +262,17 @@ button {
   display: inline-block;
 }
 
+/* Seasonal detail on the header wordmark, including Project Builder. */
+header .wordmark-name::before {
+  content: "";
+  position: absolute;
+  top: -0.79em;
+  left: -0.67em;
+  width: 1.5em;
+  aspect-ratio: 132 / 100;
+  background: url("/images/hover-santa-hat.svg") center / contain no-repeat;
+}
+
 .wordmark-underscore {
   position: absolute;
   bottom: -0.08em;
