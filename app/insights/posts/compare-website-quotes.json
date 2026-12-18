@@ -1,0 +1,70 @@
+{
+  "slug": "compare-website-quotes",
+  "url": "#services",
+  "related": [
+    "website-cost-ukraine",
+    "how-many-pages"
+  ],
+  "ua": {
+    "tag": "Бюджет",
+    "title": "Чому два сайти на п’ять сторінок коштують по-різному?",
+    "seo": "Як порівняти кошториси на розробку сайту | HOVER",
+    "description": "Чому дві студії по-різному оцінили сайт клініки? Порівняйте функції онлайн-запису й регулярні платежі. У статті є таблиця та зразок листа до студії.",
+    "imageAlt": "П’ять об’ємних стовпчиків різної висоти, один з оранжевою гранню.",
+    "lead": "В обох пропозиціях для клініки є рядок «Онлайн-запис». В одному випадку адміністратор має передзвонити. В іншому пацієнт уже знає час прийому. Саме тут варто шукати різницю в ціні.",
+    "cta": "Переглянути послуги й ціни",
+    "published": "2026-12-18T01:38:44+02:00",
+    "modified": "",
+    "body": [
+      "## Пройдіть шлях одного клієнта",
+      "Уявімо, що клініка отримала два кошториси на сайт із п’яти сторінок. В обох є головна, послуги, лікарі, ціни та контакти. Спробуйте на хвилину відкласти суми й поставити обом студіям одне запитання. Що побачить пацієнт, який у неділю ввечері захоче записатися на вівторок?",
+      "У першому варіанті людина залишає телефон і бажаний час. Заявка надходить адміністратору. У понеділок він відкриває календар, узгоджує годину й підтверджує прийом. Для невеликої клініки це розумне рішення, особливо якщо перед записом треба уточнити тривалість процедури.",
+      "У другому варіанті пацієнт обирає лікаря, бачить вільні години й одразу отримує підтвердження. Студії потрібно з’ясувати, як сайт отримає розклад і коли вважати час заброньованим. Якщо готова система клініки вже має модуль запису, іноді досить його підключити й перевірити. Власний календар потребуватиме окремої оцінки.",
+      "## Знайдіть роботу, якої немає на макеті",
+      "У двох версіях кнопка «Записатися» може виглядати однаково. Різниця стає помітною, коли двоє людей обирають той самий час або зникає зв’язок із календарем. Кожна така ситуація потребує зрозумілого повідомлення для пацієнта та плану дій для адміністратора.",
+      "Попросіть записати ці деталі поруч із ціною. Ось три рядки, які допоможуть почати розмову.",
+      "|Що порівнюємо|Що варто уточнити|",
+      "|Запис|Хто підтверджує час? Що відбудеться, якщо його вже зайняли?|",
+      "|Сторінка лікарів|Студія заповнить усі профілі чи надасть один зразок? Хто підготує фото й описи?|",
+      "|Зміна цін|Чи зможе адміністратор змінити ціну одночасно в прайсі й на сторінці послуги?|",
+      "## Врахуйте час своєї команди",
+      "Припустімо, клініка отримує вісім таких звернень на день. Якщо один дзвінок і запис у календар забирають п’ять хвилин, це сорок хвилин щодня. За двадцять робочих днів виходить понад тринадцять годин. Це умовний приклад. Підставте власні цифри й окремо порахуйте звернення, де розмова з людиною все одно необхідна.",
+      "Тепер легше вирішити, яку частину процесу варто автоматизувати. За невеликої кількості звернень можна почати з форми й повернутися до календаря, коли побачите реальне навантаження. Заздалегідь уточніть, скільки коштуватиме підключення і чи є щомісячна плата.",
+      "## Як сформулювати запит на уточнення",
+      "Ось короткий лист, який можна відправити обом студіям.",
+      "> Опишіть, будь ласка, шлях пацієнта від натискання «Записатися» до підтвердження прийому. Вкажіть, що ви налаштуєте й перевірите до запуску, які матеріали чекаєте від нас та за що доведеться регулярно платити. Скільки коштуватиме окремо варіант із заявкою та з вибором вільної години?",
+      "Після такої відповіді порівнюйте ціни за однаковий сценарій. Якщо поки потрібно лише зорієнтуватися в бюджеті, почніть із [прикладів цін на сайти в Україні](/insights/website-cost-ukraine)."
+    ]
+  },
+  "en": {
+    "tag": "Budget",
+    "title": "Why can two five-page websites cost different amounts?",
+    "seo": "How to compare web design quotes for the same site | HOVER",
+    "description": "Two studios quote different prices for a clinic website. Compare booking features, staff time and recurring fees with a table and a sample email.",
+    "imageAlt": "Five columns rise in height, one with an orange side.",
+    "lead": "Two proposals for a clinic both include “online booking”. In one, the receptionist still has to call back. In the other, the patient has a confirmed appointment. That difference is worth pricing.",
+    "cta": "Explore services and pricing",
+    "published": "2026-12-18T01:38:44+02:00",
+    "modified": "",
+    "body": [
+      "## Follow one customer through the process",
+      "A clinic receives two estimates for a five-page site. Both list a homepage, services, doctors, fees and contact details. Set the totals aside for a minute. Ask both studios what happens when a patient wants to book a Tuesday appointment on Sunday evening.",
+      "In the first version, the patient leaves a phone number and a preferred time. An enquiry goes to reception. On Monday, a staff member opens the calendar, agrees a time and confirms the appointment. This can work well for a small clinic, especially when someone needs to check how long a procedure will take.",
+      "In the second version, the patient chooses a doctor, sees available slots and receives confirmation straight away. The studio needs to establish where availability comes from and when a slot becomes reserved. If the clinic’s existing software offers a booking widget, installing and testing it may be enough. A custom calendar needs a separate estimate.",
+      "## Find the work you can’t see in a mockup",
+      "The booking button might look identical in both designs. The difference becomes obvious when two people choose the same slot or the calendar goes offline. Each situation calls for a clear message for the patient and a plan for the receptionist.",
+      "Ask the studio to record those details beside the price. These three questions will get the conversation going.",
+      "|Item|What to clarify|",
+      "|Appointments|Who confirms a slot? What happens if someone else gets there first?|",
+      "|Doctor profiles|Will the studio populate every profile or deliver a single example? Who supplies photos and copy?|",
+      "|Fee changes|Can a receptionist update the price list and the service page in one place?|",
+      "## Account for your team’s time",
+      "Suppose the clinic handles eight requests a day. If a phone call and calendar entry take five minutes each time, that adds up to forty minutes a day. Over twenty working days, that’s more than thirteen hours. This is an illustration. Substitute your own figures and count separately the patients who would need a conversation anyway.",
+      "You can now judge how much of the process is worth automating. If the volume is modest, you might launch a form first and revisit the calendar with real workload figures later. Ask in advance what a future integration would cost and whether the scheduling service charges a monthly fee.",
+      "## Send the same follow-up to both studios",
+      "Here’s a short message you can adapt.",
+      "> Please walk us through the patient’s experience from pressing “Book” to receiving confirmation. What will you set up and test before launch? What do you need from us, and which fees recur? Could you price the request form and live appointment selection separately?",
+      "Once the replies arrive, compare the totals for the same booking experience. If you’re still setting a provisional budget, see our [examples of website prices in Ukraine](/insights/website-cost-ukraine)."
+    ]
+  }
+}

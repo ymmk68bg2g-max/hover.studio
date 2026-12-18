@@ -1,0 +1,70 @@
+{
+  "slug": "signs-your-website-is-outdated",
+  "url": "/services/website-care",
+  "related": [
+    "website-redesign-checklist",
+    "compare-website-quotes"
+  ],
+  "ua": {
+    "tag": "Редизайн",
+    "title": "Як зрозуміти, що ваш сайт застарів?",
+    "seo": "Як зрозуміти, що сайт застарів? 3 перевірки | HOVER",
+    "description": "Три завдання на телефоні допоможуть перевірити сайт очима клієнта. На прикладі клініки розберемо, коли достатньо правки, а коли варто змінити структуру.",
+    "imageAlt": "Годинник з оранжевою секундною стрілкою та слідом від руху стрілок.",
+    "lead": "Сайт може виглядати сучасно, поки ви не спробуєте записатися на прийом або знайти актуальну ціну. Ось як за один вечір з’ясувати, що саме заважає клієнтам.",
+    "cta": "Переглянути варіанти підтримки сайту",
+    "published": "2026-12-18T01:38:44+02:00",
+    "modified": "",
+    "body": [
+      "## Коли вік сайту має значення",
+      "Якщо сайт досі точно описує ваші послуги, добре працює на телефоні й приводить звернення, сам рік запуску навряд чи є причиною все переробляти. Перший сигнал з’являється, коли клієнту доводиться телефонувати, щоб уточнити те, що ви начебто вже пояснили на сайті.",
+      "Наприклад, стоматологія відкрила друге відділення. На головній тепер є дві адреси, але в описі послуги залишився один номер. Пацієнт бронює прийом і лише під час дзвінка дізнається, що потрібний лікар працює на іншому березі міста. Проблема виникла в день, коли змінився бізнес, хоча дизайн залишився тим самим.",
+      "## Як провести коротку перевірку",
+      "Візьміть телефон і попросіть когось, хто рідко заходить на ваш сайт, виконати три завдання. Дайте людині посилання, яким вона справді могла б скористатися, наприклад із профілю компанії на карті. Спробуйте не підказувати. Зверніть увагу, де вона вагається, повертається назад або відкриває месенджер, щоб запитати вас.",
+      "- Знайти конкретну послугу. Чи можна зрозуміти, кому вона підходить, скільки коштує або як отримати розрахунок?",
+      "- Обрати зручне місце й час. Чи збігаються адреса, маршрут і графік на різних сторінках? Чи легко зателефонувати одним дотиком?",
+      "- Залишити звернення. Домовтеся з менеджером про тест. Перевірте, чи зрозуміло, що запит прийнято, і чи отримав його той, хто має відповісти.",
+      "Запишіть кожну зупинку окремим рядком. Формулювання «На сторінці лікаря не видно, в якому відділенні він приймає» вже підказує наступну дію. Із фразою «Сайт старий» працювати значно складніше.",
+      "## Де вистачить невеликої правки",
+      "Перш ніж замовляти редизайн, визначте масштаб кожної проблеми. Чи вона виникає один раз, повторюється на всіх сторінках певного типу або стосується всієї пропозиції компанії?",
+      "|Що виявили|З чого почати|",
+      "|У футері старий телефон|Оновити номер і перевірити, куди веде посилання під ним.|",
+      "|На всіх сторінках послуг чат перекриває кнопку|Виправити спільний шаблон і повторити тест на кількох телефонах.|",
+      "|Лікарів, послуги й адреси неможливо пов’язати між собою|Намалювати новий шлях запису й перевірити його на прикладі одного відділення.|",
+      "## А якщо стало менше заявок?",
+      "Спочатку порівняйте схожі періоди. Перевірте, скільки людей прийшло на потрібну сторінку, скільки почало заповнювати форму і скільки заявок справді отримав менеджер. Якщо форма показує успіх, а листів немає, варто відразу перевірити доставку. Зміна кольору кнопки тут нічого не виправить.",
+      "Якщо ви бачите одну й ту саму перешкоду в кількох важливих сценаріях, підготуйте прототип одного з них і повторіть перевірку з іншою людиною. Коли нова структура допоможе їй самостійно впоратися із завданням, у вас буде конкретний аргумент для ширшого оновлення. Перед стартом зберіть [список того, що вже добре працює](/insights/website-redesign-checklist)."
+    ]
+  },
+  "en": {
+    "tag": "Redesign",
+    "title": "How can you tell if your website is outdated?",
+    "seo": "Is your website outdated? 3 tests before a redesign | HOVER",
+    "description": "Try finding a service, choosing a location and making an enquiry on your phone. Use the results to decide between a small fix and a redesign.",
+    "imageAlt": "A clock face with an orange second hand and a trail of earlier hand positions.",
+    "lead": "A site can look perfectly current until you try to book an appointment or find today’s price. Here’s a simple way to discover where customers get stuck.",
+    "cta": "Explore website support options",
+    "published": "2026-12-18T01:38:44+02:00",
+    "modified": "",
+    "body": [
+      "## When does the age of a website matter?",
+      "If a website still describes your services accurately, works well on a phone and brings in enquiries, the launch year alone is a weak reason to start over. A more useful signal is a customer calling to clarify something you thought the site already explained.",
+      "Imagine a dental practice opening a second branch. The homepage now lists both addresses, but the treatment page still shows one number. A patient requests an appointment and only learns during a call that their dentist works across town. The site fell behind the day the business changed, even though the design stayed exactly the same.",
+      "## Run a quick check",
+      "Hand your phone to someone who rarely visits your site and give them three tasks. Start from a link they might actually use, such as your business listing on a map. Resist the urge to give directions. Watch for hesitation, backtracking or a switch to a messaging app to ask you for help.",
+      "- Find a particular service. Can they explain who it’s for, what it costs or how to get a quote?",
+      "- Choose a convenient place and time. Do the address, directions and opening hours agree across pages? Can they make a call in one tap?",
+      "- Send an enquiry. Agree on a test with a staff member first. Can the visitor tell the request has been accepted? Did it reach the person responsible for replying?",
+      "Write down each pause in a separate row. “The dentist’s profile doesn’t tell me which branch they work at” gives your team a useful starting point. “The website feels old” is much harder to act on.",
+      "## When is a small fix enough?",
+      "Before commissioning a redesign, check how far each problem reaches. Is it an isolated slip, a repeated issue with one layout or a gap in how the whole business is presented?",
+      "|What you found|Where to start|",
+      "|The footer has an old phone number.|Update the number and check the link behind it.|",
+      "|Chat covers the booking button on every treatment page.|Fix the shared layout and repeat the test on several phones.|",
+      "|There’s no way to match dentists to treatments and locations.|Sketch a new booking journey and try it with one branch.|",
+      "## What if enquiries have dropped?",
+      "Compare similar periods first. Check how many visitors reached the relevant page, how many started the form and how many messages actually arrived. If the form reports success but the inbox is empty, check delivery immediately. A change of button colour won’t solve that problem.",
+      "If the same barrier affects several important tasks, prototype one of them and repeat the exercise with someone new. Seeing them finish the task independently will give you a concrete reason to consider a wider redesign. Before starting, [make a list of what already works](/insights/website-redesign-checklist)."
+    ]
+  }
+}

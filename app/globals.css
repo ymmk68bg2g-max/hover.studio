@@ -703,6 +703,9 @@ button {
 .mobile-menu.is-open nav a:nth-child(4) .mobile-nav-label { transition-delay: 0ms, 350ms, 350ms; }
 .mobile-menu.is-open nav a:nth-child(5) .mobile-nav-index,
 .mobile-menu.is-open nav a:nth-child(5) .mobile-nav-label { transition-delay: 0ms, 400ms, 400ms; }
+.mobile-menu.is-open nav a:nth-child(6)::after { transition-delay: 450ms; }
+.mobile-menu.is-open nav a:nth-child(6) .mobile-nav-index,
+.mobile-menu.is-open nav a:nth-child(6) .mobile-nav-label { transition-delay: 0ms, 450ms, 450ms; }
 
 .mobile-menu nav a.is-pressed .mobile-nav-index,
 .mobile-menu nav a.is-pressed .mobile-nav-label {

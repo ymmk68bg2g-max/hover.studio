@@ -1,0 +1,66 @@
+{
+  "slug": "product-page-first-screen",
+  "url": "/lab#product-reveal",
+  "related": [
+    "when-website-animation-helps",
+    "how-many-pages"
+  ],
+  "ua": {
+    "tag": "Взаємодія",
+    "title": "Як показати складний продукт на одному екрані?",
+    "seo": "Перший екран сайту — як поєднати креслення й фото | HOVER",
+    "description": "Які деталі продукту варто показати одразу? На прикладі аудіоконтролера розберемо, як сумістити два зображення й перевірити слайдер на телефоні.",
+    "imageAlt": "Аудіоконтролер HOVER у двох видах. Ліворуч готовий корпус, праворуч креслення в тому самому масштабі.",
+    "lead": "Креслення добре пояснює будову пристрою. Фотографія показує, який вигляд він матиме на столі. Як поєднати ці два погляди, щоб покупець одразу помітив потрібну деталь?",
+    "cta": "Спробувати Product Reveal у LAB⁺",
+    "published": "2026-12-18T01:38:44+02:00",
+    "modified": "",
+    "body": [
+      "## Оберіть одне запитання покупця",
+      "Для першого екрана оберіть одну властивість, яку легше показати, ніж пояснити словами. Решті інформації дайте місце нижче. Наприклад, для компактного пристрою важливо показати, скільки місця він займає. Для обладнання зі змінними модулями — як дістатися до потрібної деталі.",
+      "Щоб обрати, запитайте менеджера, який момент він зазвичай показує руками під час демонстрації. Можливо, він щоразу повертає корпус і показує роз’єм на задній панелі. Тоді для першого екрана вже є сюжет. Залишається підібрати зображення, на якому цей роз’єм добре видно.",
+      "## Що відбувається в Product Reveal",
+      "У [демонстрації HOVER LAB⁺](/lab#product-reveal) можна посунути межу між кресленням і готовою моделлю аудіоконтролера. Це концепт студії. Обидва зображення мають однаковий масштаб і ракурс. Оберіть поглядом один регулятор і повільно проведіть по ньому межею. Видно, де саме деталь на кресленні опинилася на готовому корпусі.",
+      "Спробуйте уявити ті самі зображення в сусідніх вкладках. Під час кожного перемикання вам довелося б знову шукати регулятор. У спільному кадрі можна втримати увагу на одній точці. Це і є причина використати такий прийом.",
+      "## Як підготувати матеріали для дизайнера",
+      "Почніть з двох простих кадрів. Їх можна накласти один на одного в графічному редакторі й тимчасово зменшити прозорість верхнього шару. Якщо краї корпусу та центри регуляторів збігаються, переходьте до оформлення.",
+      "- Передайте дизайнеру обидва вихідні файли без написів і стрілок. Так він зможе окремо кадрувати їх під телефон.",
+      "- Позначте одну точку, яку важливо бачити за будь-якого розміру екрана. Перевірте, чи її не закриває сам повзунок.",
+      "- Підготуйте короткий підпис, що пояснить різницю між кадрами. Наприклад, «Посуньте межу, щоб побачити, де на корпусі розташовані регулятори».",
+      "Якщо креслення зроблено зверху, а фото знято під кутом, покажіть їх поряд із підписами. Так легше чесно передати пропорції й уникнути стрибка, коли людина рухає межу.",
+      "## Що залишити під першим екраном",
+      "Після знайомства з пристроєм у покупця виникнуть точні запитання. Які габарити разом із кабелем? До чого його можна під’єднати? Чи є інструкція? Дайте відповіді звичайним текстом, додайте таблицю і посилання на документ. Тоді покупець зможе скопіювати потрібний рядок і переслати колезі.",
+      "## Як перевірити прототип",
+      "Відкрийте сторінку на телефоні й залиште повзунок у початковому положенні. Покажіть екран людині, яка вперше бачить продукт. Запитайте, що це за пристрій і яку деталь їй пропонують роздивитися. Якщо відповідь з’являється лише після вашої підказки, змініть кадрування або підпис. І лише тоді вирішуйте, [чи варто додавати ще один ефект](/insights/when-website-animation-helps)."
+    ]
+  },
+  "en": {
+    "tag": "Interaction",
+    "title": "How do you explain a complex product on one screen?",
+    "seo": "Product page design — comparing a drawing and a photo | HOVER",
+    "description": "Show a complex product above the fold with an image comparison slider. Learn how to align two views, write a caption and test the result on a phone.",
+    "imageAlt": "The finished HOVER audio controller on the left and its technical drawing at the same scale on the right.",
+    "lead": "A drawing explains how a device fits together. A photograph shows what it will look like on a desk. How can a visitor connect the two views and spot the detail that matters?",
+    "cta": "Try Product Reveal in LAB⁺",
+    "published": "2026-12-18T01:38:44+02:00",
+    "modified": "",
+    "body": [
+      "## Pick one question a buyer asks",
+      "Choose one feature that’s easier to demonstrate than describe. Give the rest of the information room further down. A compact device might need a familiar object beside it to show scale. A machine with replaceable modules might need a close look at how to reach a particular part.",
+      "Ask a salesperson which part of a demonstration usually involves a gesture. Perhaps they always turn the casing around to point out a rear connector. There’s the subject for your first screen. Find a view in which that connector is easy to see.",
+      "## See how Product Reveal works",
+      "In the [HOVER LAB⁺ demo](/lab#product-reveal), you can drag a divider between a technical drawing and a finished model of a concept audio controller. Both views use the same scale and angle. Pick a dial and move the divider slowly across it. You can see exactly where that part of the drawing ends up on the finished case.",
+      "Imagine putting those images in separate tabs. Each time you switched views, you’d have to find the dial again. An aligned comparison lets your eye stay in one place. That’s the reason to choose this effect.",
+      "## Prepare the two views",
+      "Start with two plain images. Stack them in an image editor and temporarily reduce the opacity of the top layer. Once the edges of the case and the centres of the dials line up, you’re ready to design the interaction.",
+      "- Give the designer both original files without text or arrows so they can adjust the crop for a phone.",
+      "- Mark one point that must stay visible at every screen size. Check that the slider handle itself won’t cover it.",
+      "- Write a short caption explaining what changes. Try “Drag the divider to see where the controls sit on the finished case.”",
+      "If the drawing looks straight down and the photo was shot at an angle, put the views side by side with captions. That preserves the proportions and avoids a distracting jump as the divider moves.",
+      "## Leave room for practical questions",
+      "Once a buyer understands the product, they’ll have specific questions. How much space does it need with the cable connected? What can I plug it into? Is there a manual? Give them text they can copy, a specification table and a link to the document. They can then send a colleague the one line that matters.",
+      "## Test the prototype",
+      "Open the page on a phone and leave the slider in its starting position. Show it to someone who’s never seen the product. Ask what the device is and what detail they’re being invited to inspect. If they need a hint, change the crop or the caption first. Then consider [whether another animation would help](/insights/when-website-animation-helps)."
+    ]
+  }
+}

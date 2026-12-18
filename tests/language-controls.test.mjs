@@ -99,23 +99,36 @@ function click(overrides = {}) {
 }
 
 for (const locale of ["ua", "en"]) {
-  test(`${locale}: shared navigation places LAB third and saves a draft only on navigation`, () => {
-    for (const pageKind of ["home", "project", "service", "default", "lab"]) {
-      const p = controls({ locale, pageKind });
+  test(`${locale}: shared navigation places Insights after LAB and saves a draft only on navigation`, () => {
+    const other = locale === "ua" ? "en" : "ua";
+    for (const pageKind of ["home", "project", "service", "default", "lab", "insights"]) {
+      const journal = pageKind === "insights";
+      const p = controls({ locale, pageKind, href: journal ? `/${other}/insights` : undefined });
       const lab = pageKind === "lab";
       const navs = p.walk(p.header, node => node.type === "nav");
       assert.equal(navs.length, 2);
       for (const [index, nav] of navs.entries()) {
         const links = p.walk(nav, n => n.type?.name === "NavigationLink").map(n => n.type(n.props));
-        assert.equal(links.length, 5);
+        assert.equal(links.length, 6);
+        const insights = links[3];
+        assert.equal(insights.type, "mock-link");
+        assert.equal(insights.props.href, `/${locale}/insights`);
+        assert.equal(insights.props.prefetch, false);
+        assert.equal(insights.props["aria-current"], journal ? "page" : undefined);
+        assert.deepEqual(p.calls.filter(c => c[0] === "save-draft"), []);
+        if (index) p.openMenu();
+        insights.props.onNavigate(click());
+        assert.deepEqual(p.calls.filter(c => c[0] === "save-draft"), [["save-draft"]]);
+        if (index) assert.equal(p.states[0], false);
+        p.clearCalls();
         const labLink = links[2];
         assert.equal(labLink.type, "mock-link");
         assert.equal(labLink.props.href, `/${locale}/lab`);
         assert.equal(labLink.props.prefetch, false);
         assert.equal(labLink.props["aria-current"], lab ? "page" : undefined);
         assert.equal(labLink.props["aria-label"], index === 0 ? "LAB⁺" : "03 LAB⁺");
-        if (lab) {
-          assert.deepEqual(links.map(a => a.props.href), ["#work", "#services", "/lab", "#about", "#contact"].map(s => `/${locale}${s}`));
+        if (lab || journal) {
+          assert.deepEqual(links.map(a => a.props.href), ["#work", "#services", "/lab", "/insights", "#about", "#contact"].map(s => `/${locale}${s}`));
         }
         if (index) p.openMenu();
         p.clearCalls();
@@ -126,10 +139,15 @@ for (const locale of ["ua", "en"]) {
         else assert.deepEqual(p.calls[0], ["lab-navigation", `/${locale}/lab`]);
         assert.deepEqual(p.calls.filter(c => c[0] === "save-draft"), lab ? [] : [["save-draft", "lab"]]);
         if (index) assert.equal(p.states[0], false);
+        p.clearCalls();
       }
       const action = p.walk(p.header, n => n.props?.["data-header-action"])[0];
-      const target = { home: "#contact", default: "#contact", service: `/${locale}#services`, project: `/${locale}#work`, lab: `/${locale}#contact` };
+      const target = { home: "#contact", default: "#contact", service: `/${locale}#services`, project: `/${locale}#work`, lab: `/${locale}#contact`, insights: `/${locale}#contact` };
       assert.equal(action.props.href, target[pageKind]);
+      const footerInsights = p.walk(p.footer, n => n.props?.href === `/${locale}/insights`);
+      assert.equal(footerInsights.length, 1);
+      assert.equal(footerInsights[0].props.children, locale === "ua" ? "ЖУРНАЛ" : "INSIGHTS");
+      if (journal) assert.equal(p.walk(p.footer, n => n.props?.href === `/${locale}#contact`).length, 1);
       if (lab) {
         const logo = p.walk(p.header, n => n.type === "wordmark")[0];
         assert.equal(logo.props.href, `/${locale}#top`);

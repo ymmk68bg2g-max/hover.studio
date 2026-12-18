@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { insightsSitemap } from "./insights/catalog";
 import { projectSlugs } from "./projects";
 import { serviceSlugs } from "./services";
 import { siteUrl } from "./site-config";
@@ -47,5 +48,5 @@ export default function sitemap(): MetadataRoute.Sitemap {
     priority: 0.8,
     alternates: { languages: { en: siteUrl("/en/lab"), "uk-UA": siteUrl("/ua/lab") } },
   }));
-  return [...homes, ...services, ...cases, ...builders, ...labs];
+  return [...homes, ...services, ...cases, ...builders, ...labs, ...insightsSitemap()];
 }

@@ -1,0 +1,66 @@
+{
+  "slug": "when-website-animation-helps",
+  "url": "/lab#scroll-story",
+  "related": [
+    "product-page-first-screen",
+    "signs-your-website-is-outdated"
+  ],
+  "ua": {
+    "tag": "Дизайн",
+    "title": "Коли анімація на сайті допомагає бізнесу?",
+    "seo": "Коли потрібна анімація на сайті? Приклади й тест | HOVER",
+    "description": "Коли рух допомагає зрозуміти схему чи побачити, що заявку прийнято? Порівняйте статичну й анімовану версії на телефоні, перш ніж замовляти розробку.",
+    "imageAlt": "Послідовність кіл показує траєкторію руху оранжевої кулі.",
+    "lead": "Перед тим як замовляти анімацію, закінчіть речення «Після цього руху клієнт зрозуміє…». Покажемо, як відповідь змінює дизайн форми, сторінки продукту й цілої презентації.",
+    "cta": "Спробувати Scroll Story у LAB⁺",
+    "published": "2026-12-18T01:38:44+02:00",
+    "modified": "",
+    "body": [
+      "## Коли людина чекає на відповідь",
+      "Ви натиснули «Надіслати заявку», але на екрані нічого не змінилося. За кілька секунд виникає спокуса натиснути ще раз. У цей момент невеликий індикатор на кнопці та напис «Надсилаємо…» пояснюють, що відбувається. Поки сайт надсилає заявку, повторне натискання варто заблокувати.",
+      "Показуйте підтвердження лише тоді, коли сайт отримав відповідь про успішне приймання заявки. Якщо зв’язок обірвався, залиште введений текст і поясніть, як повторити спробу. Навіть коли людина вимкнула анімацію на своєму пристрої, вона має бачити статус запиту.",
+      "Як перевірити користь? Попросіть людину залишити тестову заявку на демонстраційній версії з повільним з’єднанням. Уточніть, у який момент вона зрозуміла, що можна закрити сторінку. Якщо відповідь «коли перестало крутитися», попрацюйте над текстом підтвердження.",
+      "## Коли важливо побачити послідовність",
+      "Уявіть сторінку компанії, яка встановлює системи накопичення енергії. Власник підприємства запитує, що відбувається з електроенергією від сонячних панелей упродовж дня. На одній схемі можна по черзі підсвітити три стани умовної системи.",
+      "- Удень станція забезпечує поточне споживання підприємства.",
+      "- Коли виробіток перевищує потребу, надлишок може заряджати батарею.",
+      "- Увечері накопичену енергію можна використати для роботи обладнання.",
+      "Залиште будівлю, панелі й батарею на тих самих місцях. Змінюйте лише виділений шлях і підпис. Читачеві буде легше простежити, куди рухається енергія. Дайте можливість повернутися на крок назад і переглянути всю схему одразу.",
+      "Схожий принцип можна спробувати в [Scroll Story у HOVER LAB⁺](/lab#scroll-story). Там крок за кроком видно лінзу, кільце й діафрагму. Для порівняння двох станів одного виробу краще підійде [інтерактивний розділювач](/insights/product-page-first-screen).",
+      "## Коли рух варто прибрати",
+      "Уявіть гостя ресторану, який надворі шукає вхід. Він відкриває сайт, щоб перевірити адресу. Якщо спочатку доводиться дивитися, як збирається логотип, навіть красива заставка затримує гостя. Залиште її для презентації бренду, а адресу й кнопку маршруту покажіть одразу.",
+      "Перевірте ефект на телефоні. Чи можна звично гортати сторінку одним пальцем? Чи видно ціни, якщо анімація не запустилася? Увімкніть у системі зменшення руху й перевірте, чи збереглися пояснення. Для великих переміщень і масштабування корисно підготувати спокійну версію. Про це є [рекомендації W3C](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html).",
+      "## Як вирішити, чи платити за ефект",
+      "Підготуйте два прості варіанти одного блоку з однаковим текстом. Покажіть їх різним людям і дайте однакове завдання. Для схеми попросіть пояснити, коли заряджається батарея. Для форми перевірте, чи зрозуміло, що заявка вже прийнята. Запишіть, де люди помиляються. Якщо статичний варіант дає таку саму ясність, бюджет можна залишити на кращу схему або зйомку продукту."
+    ]
+  },
+  "en": {
+    "tag": "Design",
+    "title": "When does website animation help a business?",
+    "seo": "When to use animation in web design | HOVER",
+    "description": "See how motion can confirm a form submission or explain a process. Compare static and animated versions on a phone and check the reduced motion setting.",
+    "imageAlt": "A trail of rings traces the curved path of an orange ball.",
+    "lead": "What will a visitor understand once they see something move? The answer changes how you design a form, a product page or an entire presentation.",
+    "cta": "Try Scroll Story in LAB⁺",
+    "published": "2026-12-18T01:38:44+02:00",
+    "modified": "",
+    "body": [
+      "## When someone is waiting for a response",
+      "You press “Send enquiry” and the screen stays exactly the same. A few seconds later you’re tempted to press again. A small indicator and the words “Sending…” on the button explain what’s happening. Disable repeated submissions while the request is in progress.",
+      "Show confirmation only once the site has received a successful response. If the connection drops, preserve the visitor’s text and explain how to try again. People who have reduced motion turned on should still be able to read the request status.",
+      "How can you test this? Ask someone to send a test enquiry on a demo site with a slow connection. Find out when they felt confident they could close the page. If the answer is “when the spinner stopped”, work on the confirmation message.",
+      "## When the sequence matters",
+      "Imagine a website for a company that installs energy storage systems. A business owner wants to know what happens to power from the solar panels over a day. You can highlight three states on a single diagram of an example system.",
+      "- During the day, the solar installation supplies the building’s current demand.",
+      "- When generation exceeds that demand, surplus power can charge the battery.",
+      "- In the evening, stored energy can run equipment.",
+      "Keep the building, panels and battery in place. Change only the highlighted path and caption. This makes it easier to follow the flow of energy. Let readers go back one step and see the entire diagram at once.",
+      "Try a similar approach in [Scroll Story in HOVER LAB⁺](/lab#scroll-story). A lens, ring and aperture appear in sequence. To compare two states of the same object, try an [interactive divider](/insights/product-page-first-screen).",
+      "## When to take motion away",
+      "Picture a restaurant guest standing outside looking for the entrance. They open the site to check the street number. If they have to wait for a logo to assemble first, even a beautiful sequence slows them down. Save it for a brand presentation and make the address and directions immediately available.",
+      "Test the effect on a phone. Can you scroll normally with one finger? Are prices visible if the animation fails to load? Turn on reduced motion in your system preferences and check that every explanation is still there. Large movements and zooms deserve a calmer alternative. The [W3C guidance on interaction animation](https://www.w3.org/WAI/WCAG22/Understanding/animation-from-interactions.html) explains why.",
+      "## Decide what’s worth paying for",
+      "Make two simple versions of a section using the same copy. Show them to different people and give each person the same task. For the diagram, ask when the battery charges. For the form, check whether the visitor can tell that their enquiry was accepted. Note where people make mistakes. If a static version is just as clear, put that budget towards a better illustration or product photography."
+    ]
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "slug": "website-redesign-checklist",
+  "url": "#work",
+  "related": [
+    "signs-your-website-is-outdated",
+    "how-many-pages"
+  ],
+  "ua": {
+    "tag": "Редизайн",
+    "title": "Що варто зберегти під час редизайну?",
+    "seo": "Редизайн сайту й SEO — як зберегти пошуковий трафік | HOVER",
+    "description": "Складіть таблицю старих і нових URL, перевірте перенаправлення та форми. Після запуску простежте за змінами трафіку в Google Search Console.",
+    "imageAlt": "Білі й оранжеві кільця перетинаються навколо спільного центру.",
+    "lead": "Уявіть, що клієнт відкрив комерційну пропозицію піврічної давності й натиснув посилання на ваш сайт. Що він побачить після редизайну?",
+    "cta": "Подивитися проєкти студії",
+    "published": "2026-12-18T01:38:44+02:00",
+    "modified": "",
+    "body": [
+      "## Почніть із посилань, якими вже користуються",
+      "Якщо сторінка вже допомагає клієнтам, найпростіше залишити її адресу без змін. Її вигляд, тексти й порядок блоків можна оновити окремо. Спершу з’ясуйте, якими шляхами люди приходять на сайт і що шукають, коли вже там.",
+      "Візьмімо компанію, яка встановлює сонячні станції. Новий замовник може прийти з пошуку на опис конкретного об’єкта. Інженер відкриє технічний документ із листа. А клієнт, який уже має станцію, відсканує QR-код з гарантійного талона, щоб знайти номер сервісу. Усі троє можуть так і не побачити нову головну.",
+      "## Зберіть три короткі списки",
+      "Почніть із даних, які вже маєте. Для кожного посилання запишіть, навіщо людина його відкриває. Ця колонка знадобиться, якщо ви вирішите об’єднати дві сторінки.",
+      "- У Google Search Console відкрийте звіт про ефективність. Перегляньте сторінки, на які переходять із пошуку, та запити, за якими їх знаходять. Для сезонного бізнесу охопіть і високий сезон.",
+      "- Запитайте у відділу продажів, які посилання вони надсилають разом із пропозиціями. Окремо зберіть адреси з реклами, презентацій, буклетів і QR-кодів.",
+      "- Перевірте, з яких сторінок надходили звернення. Якщо таких даних немає, попросіть менеджера показати кілька реальних запитів і пройдіть цей шлях самі.",
+      "## Зіставте стару й нову версії",
+      "Ось умовний фрагмент таблиці для команди розробки. У першій колонці в робочому документі краще записати повну адресу, щоб її можна було одразу відкрити.",
+      "|Стара сторінка|Що зробити до запуску|",
+      "|/projects/factory|Залишити адресу, фото об’єкта й опис рішення. Перевірити кнопку запиту.|",
+      "|/support|Якщо сервіс переїхав на /service, налаштувати постійне перенаправлення 301 або 308 одразу на нову адресу.|",
+      "|/docs/warranty.pdf|Зберегти файл за старим посиланням і перевірити друкований QR-код телефоном.|",
+      "Коли прямої заміни немає, не варто автоматично відправляти всіх на головну. Для знятої з продажу моделі іноді корисно залишити інструкцію та контакти сервісу. Якщо матеріал справді видалений без заміни, сервер має повернути код 404 або 410. Докладніше про ці варіанти є в [рекомендаціях Google щодо зміни адрес](https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes).",
+      "## Перевірте результат очима клієнта",
+      "До запуску зафіксуйте кількість переходів із пошуку та отриманих заявок за звичайний для вас період. Збережіть копію сайту. На тестовій версії пройдіть найважливіші маршрути телефоном, включно з узгодженою тестовою заявкою. Переконайтеся, що менеджер отримав її з правильною назвою послуги.",
+      "Після запуску відкрийте старі посилання з листів. Перевірте, що пошукові системи можуть відкрити нові сторінки, а карта сайту містить актуальні адреси. Протягом наступних тижнів стежте в Search Console за конкретними сторінками. Якщо на одній з них поменшало переходів, порівняйте її адресу, вміст і посилання на неї зі старою версією."
+    ]
+  },
+  "en": {
+    "tag": "Redesign",
+    "title": "What should survive a website redesign?",
+    "seo": "Website redesign SEO checklist for URLs and redirects | HOVER",
+    "description": "Use a sample URL map to match old pages to new ones. Check redirects and enquiry forms, then track search traffic in Google Search Console after launch.",
+    "imageAlt": "White and orange rings overlap around a central dot.",
+    "lead": "A customer reopens a proposal you sent six months ago and follows a link to your website. Where will they land after the redesign?",
+    "cta": "Explore the studio’s work",
+    "published": "2026-12-18T01:38:44+02:00",
+    "modified": "",
+    "body": [
+      "## Start with the links people use",
+      "The simplest way to preserve a working link is to keep the page address. You can change its design, copy and layout independently. First, find out how people reach your site and what they expect to find.",
+      "Consider a solar installation company. A potential buyer might come from search straight to a project page. An engineer might open a technical document from an email. An existing customer might scan a QR code on a warranty card to get a service number. All three could complete their visit without seeing your new homepage.",
+      "## Gather three short lists",
+      "Start with the evidence you have. For each link, write down the reason someone would open it. This column will help you decide whether two pages can share a destination.",
+      "- In Google Search Console, open the Performance report. Check which pages get clicks from search and which queries bring people there. Include your peak season if demand varies through the year.",
+      "- Ask the sales team for the links they send with quotes. Add the destinations of ads, presentations, printed brochures and QR codes.",
+      "- Check which pages led to enquiries. If you don’t track that yet, ask a colleague to walk you through a few recent requests and retrace those visits yourself.",
+      "## Match old addresses to new ones",
+      "Here’s a sample from a developer handover. Use full addresses in the working document so anyone can open them directly.",
+      "|Old page|Action before launch|",
+      "|/projects/factory|Keep the address, project photos and solution details. Check the enquiry button.|",
+      "|/support|If support moves to /service, set up a permanent 301 or 308 redirect directly to that address.|",
+      "|/docs/warranty.pdf|Keep the file at its existing address. Scan a printed QR code with a phone.|",
+      "Avoid sending everyone to the homepage when a page has no clear replacement. For discontinued equipment, the manual and a service contact might still be useful. If a resource is genuinely gone and has no equivalent, the server should return a 404 or 410 response. See [Google’s guide to URL changes](https://developers.google.com/search/docs/crawling-indexing/site-move-with-url-changes) for the details.",
+      "## Test what customers will experience",
+      "Record clicks from search and actual enquiries over a typical period before launch. Save a copy of the old site. On the staging version, test the key journeys on a phone, including an agreed test enquiry. Check that it reaches the right person with the right service name.",
+      "After launch, open old links from real emails. Confirm that search engines can access the new pages and that the sitemap lists the current addresses. Follow individual pages in Search Console over the next few weeks. If one starts losing clicks, check its address, content and incoming links against the previous version."
+    ]
+  }
+}

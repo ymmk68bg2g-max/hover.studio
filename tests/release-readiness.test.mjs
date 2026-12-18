@@ -1,11 +1,17 @@
 import assert from "node:assert/strict";
 import { access } from "node:fs/promises";
 import test from "node:test";
+import sharp from "sharp";
 import { request as localRequest } from "./helpers/next-server.mjs";
 
 const productionOrigin = "https://byhover.studio";
 const previewOrigin = "https://preview.example.test";
 const locales = ["ua", "en"];
+const insightSlugs = [
+  "how-many-pages", "compare-website-quotes", "website-redesign-checklist",
+  "product-page-first-screen", "website-cost-ukraine", "signs-your-website-is-outdated",
+  "when-website-animation-helps",
+];
 const serviceSlugs = ["landing-pages", "business-websites", "corporate-websites", "digital-experience", "website-care", "chatbots"];
 const projectImages = {
   solarcity: "/previews/solarcity-corporate.png",
@@ -18,6 +24,11 @@ const routes = locales.flatMap(locale => [
   { path: `/${locale}`, locale, suffix: "", kind: "home" },
   { path: `/${locale}/project-builder`, locale, suffix: "/project-builder", kind: "builder" },
   { path: `/${locale}/lab`, locale, suffix: "/lab", kind: "lab" },
+  { path: `/${locale}/insights`, locale, suffix: "/insights", kind: "insights", image: "/images/insights/insights-share.jpg" },
+  ...insightSlugs.map(slug => ({
+    path: `/${locale}/insights/${slug}`, locale, suffix: `/insights/${slug}`, kind: "article",
+    image: `/images/insights/${slug}-share.jpg`,
+  })),
   ...serviceSlugs.map(slug => ({
     path: `/${locale}/services/${slug}`, locale, suffix: `/services/${slug}`, kind: "service",
     image: slug === "chatbots" ? `/images/chatbots-share-${locale}.png` : undefined,
@@ -46,7 +57,7 @@ function meta(body, name) {
 }
 
 test("all production routes render explicit document language, approved canonicals and reciprocal language pairs", async () => {
-  assert.equal(routes.length, 30);
+  assert.equal(routes.length, 46);
   for (const route of routes) {
     const other = route.locale === "ua" ? "en" : "ua";
     const { response, body } = await request(route.path, { headers: {
@@ -88,8 +99,43 @@ test("indexable pages expose localized social metadata with existing approved im
   }
 });
 
+test("Insights has unique localized snippets and crawlable Article artwork without extra reader downloads", async () => {
+  const titles = new Set();
+  const descriptions = new Set();
+  const formats = [["16x9", 1440, 810], ["4x3", 1200, 900], ["1x1", 1200, 1200]];
+  for (const slug of insightSlugs) {
+    const paths = formats.map(([ratio]) => `/images/insights/search/${slug}-${ratio}.webp`);
+    for (const locale of locales) {
+      const path = `/${locale}/insights/${slug}`;
+      const { html, body } = await request(path);
+      const title = meta(body, "og:title");
+      const description = meta(body, "description");
+      assert.ok(title && !titles.has(title), path);
+      assert.ok(description && !descriptions.has(description), path);
+      titles.add(title);
+      descriptions.add(description);
+      assert.match(meta(body, "googlebot"), /max-image-preview:large/, path);
+      const preview = await request(path, { origin: previewOrigin });
+      assert.equal(meta(preview.body, "robots"), "noindex, nofollow", path);
+      assert.doesNotMatch(meta(preview.body, "googlebot") ?? "", /max-image-preview:large/, path);
+      const schema = Array.from(html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g),
+        match => JSON.parse(match[1])).flatMap(graph => graph["@graph"] ?? [graph]);
+      const article = schema.find(item => item["@type"] === "Article");
+      assert.deepEqual(article?.image, paths.map(src => productionOrigin + src), path);
+      assert.doesNotMatch(body, /\/images\/insights\/search\//, path);
+    }
+    for (const [i, src] of paths.entries()) {
+      const image = await localRequest(src, { headers: { host: new URL(productionOrigin).host } });
+      assert.equal(image.status, 200, src);
+      assert.equal(image.headers.get("content-type"), "image/webp", src);
+      const { width, height } = await sharp(Buffer.from(await image.arrayBuffer())).metadata();
+      assert.deepEqual([width, height], formats[i].slice(1), src);
+    }
+  }
+});
+
 test("preview requests remain noindex while retaining production canonical and social URLs", async () => {
-  for (const path of ["/ua", "/en", "/ua/lab", "/en/lab", "/ua/project-builder", "/en/project-builder", "/ua/services/landing-pages", "/en/work/solarcity", "/ua/privacy"]) {
+  for (const path of ["/ua", "/en", "/ua/lab", "/en/lab", "/ua/insights", "/en/insights/how-many-pages", "/ua/project-builder", "/en/project-builder", "/ua/services/landing-pages", "/en/work/solarcity", "/ua/privacy"]) {
     const { response, body } = await request(path, { origin: previewOrigin });
     assert.equal(response.status, 200, path);
     assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow", path);
@@ -113,14 +159,14 @@ test("robots varies by actual host and sitemap lists all current public routes w
     assert.equal(response.status, 200);
     const urls = Array.from(body.matchAll(/<loc>([^<]+)<\/loc>/g), match => match[1]);
     const expected = routes.filter(route => route.kind !== "privacy" && route.suffix !== "/work/ai-commercial-blueprint").map(route => productionOrigin + route.path);
-    assert.equal(urls.length, 26);
+    assert.equal(urls.length, 42);
     assert.deepEqual([...urls].sort(), expected.sort());
     assert.doesNotMatch(body, /preview\.example|\.vercel\.app|\/privacy|ai-commercial-blueprint/);
   }
 });
 
 test("unknown pages and missing assets stay 404 with noindex, while www redirects preserve path and query", async () => {
-  for (const path of ["/ua/not-a-real-page", "/en/not-a-real-page", "/fr", "/ua/work/unknown", "/en/services/unknown", "/no/such/path", "/assets/prelaunch-does-not-exist.png"]) {
+  for (const path of ["/ua/not-a-real-page", "/en/not-a-real-page", "/fr", "/ua/work/unknown", "/en/services/unknown", "/ua/insights/unknown", "/en/insights/unknown", "/no/such/path", "/assets/prelaunch-does-not-exist.png"]) {
     const { response, body, html } = await request(path);
     assert.equal(response.status, 404, path);
     // Next streams the localized fallback and puts the indexing policy in the document head.
