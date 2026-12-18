@@ -27,7 +27,7 @@ const routes = locales.flatMap(locale => [
   { path: `/${locale}/insights`, locale, suffix: "/insights", kind: "insights", image: "/images/insights/insights-share.jpg" },
   ...insightSlugs.map(slug => ({
     path: `/${locale}/insights/${slug}`, locale, suffix: `/insights/${slug}`, kind: "article",
-    image: `/images/insights/${slug}-share.jpg`,
+    image: `/images/insights/${slug}-share.jpg${slug === "product-page-first-screen" ? "?v=2" : ""}`,
   })),
   ...serviceSlugs.map(slug => ({
     path: `/${locale}/services/${slug}`, locale, suffix: `/services/${slug}`, kind: "service",
@@ -92,11 +92,28 @@ test("indexable pages expose localized social metadata with existing approved im
     assert.equal(meta(body, "og:title"), title, `${route.path}: social title follows the page`);
     assert.equal(meta(body, "og:locale"), route.locale === "ua" ? "uk_UA" : "en_US", route.path);
     assert.ok(meta(body, "og:description")?.length > 20, `${route.path}: meaningful description`);
-    const expectedImage = route.image ?? "/images/yevheniy-polosenko.webp";
+    const expectedImage = route.image ?? "/images/hover-wordmark.png";
     assert.equal(meta(body, "og:image"), productionOrigin + expectedImage, route.path);
     assert.equal(meta(body, "twitter:image"), productionOrigin + expectedImage, route.path);
+    if (!route.image) {
+      const alt = route.locale === "ua" ? "Логотип HOVER.STUDIO" : "HOVER.STUDIO logo";
+      assert.equal(meta(body, "og:image:type"), "image/png", route.path);
+      assert.equal(meta(body, "og:image:width"), "1200", route.path);
+      assert.equal(meta(body, "og:image:height"), "1200", route.path);
+      assert.equal(meta(body, "og:image:alt"), alt, route.path);
+      assert.equal(meta(body, "twitter:image:alt"), alt, route.path);
+      assert.equal(meta(body, "twitter:card"), "summary", route.path);
+    }
     await access(new URL(`../public${expectedImage}`, import.meta.url));
   }
+});
+
+test("the shared HOVER wordmark is a square, opaque PNG for messenger thumbnails", async () => {
+  const image = await localRequest("/images/hover-wordmark.png");
+  assert.equal(image.status, 200);
+  assert.equal(image.headers.get("content-type"), "image/png");
+  const { width, height, hasAlpha } = await sharp(Buffer.from(await image.arrayBuffer())).metadata();
+  assert.deepEqual([width, height, hasAlpha], [1200, 1200, false]);
 });
 
 test("Insights has unique localized snippets and crawlable Article artwork without extra reader downloads", async () => {
@@ -128,8 +145,9 @@ test("Insights has unique localized snippets and crawlable Article artwork witho
       const image = await localRequest(src, { headers: { host: new URL(productionOrigin).host } });
       assert.equal(image.status, 200, src);
       assert.equal(image.headers.get("content-type"), "image/webp", src);
-      const { width, height } = await sharp(Buffer.from(await image.arrayBuffer())).metadata();
+      const { width, height, hasAlpha } = await sharp(Buffer.from(await image.arrayBuffer())).metadata();
       assert.deepEqual([width, height], formats[i].slice(1), src);
+      if (slug === "product-page-first-screen") assert.equal(hasAlpha, false, src);
     }
   }
 });

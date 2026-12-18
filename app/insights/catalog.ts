@@ -78,7 +78,8 @@ export function pageMeta(locale: Locale, post?: Post): Metadata {
   const title = entry?.seo ?? t.seo;
   const description = entry?.description ?? t.description;
   const url = siteUrl(pathFor(locale, post));
-  const image = siteUrl(asset((post?.slug ?? "insights") + "-share.jpg"));
+  const cover = (post?.slug ?? "insights") + "-share.jpg";
+  const image = siteUrl(asset(post?.slug === "product-page-first-screen" ? cover + "?v=2" : cover));
   const imageAlt = entry?.imageAlt ?? "HOVER INSIGHTS";
   const languages = localizedAlternates(locale, "/insights" + (post ? "/" + post.slug : ""));
   return {

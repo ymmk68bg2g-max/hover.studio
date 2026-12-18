@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 // The approved public identity stays stable on preview and production hosts.
 export const SITE_ORIGIN = "https://byhover.studio";
 export const SITE_NAME = "HOVER.STUDIO";
-export const DEFAULT_SOCIAL_IMAGE = "/images/yevheniy-polosenko.webp";
+export const DEFAULT_SOCIAL_IMAGE = "/images/hover-wordmark.png";
 
 export function siteUrl(path = "/"): string {
   return new URL(path, SITE_ORIGIN).href;
@@ -38,7 +38,9 @@ export function socialMetadata({ locale, path, title, description, image = DEFAU
   description: string;
   image?: string;
 }): Pick<Metadata, "openGraph" | "twitter"> {
-  const imageUrl = siteUrl(image);
+  const isWordmark = image === DEFAULT_SOCIAL_IMAGE;
+  const logoAlt = locale === "ua" ? "Логотип HOVER.STUDIO" : "HOVER.STUDIO logo";
+  const artwork = { url: siteUrl(image), alt: isWordmark ? logoAlt : title };
   return {
     openGraph: {
       type: "website",
@@ -48,13 +50,13 @@ export function socialMetadata({ locale, path, title, description, image = DEFAU
       url: siteUrl(path),
       title,
       description,
-      images: [{ url: imageUrl, alt: title }],
+      images: [isWordmark ? { ...artwork, type: "image/png", width: 1200, height: 1200 } : artwork],
     },
     twitter: {
-      card: image === DEFAULT_SOCIAL_IMAGE ? "summary" : "summary_large_image",
+      card: isWordmark ? "summary" : "summary_large_image",
       title,
       description,
-      images: [{ url: imageUrl, alt: title }],
+      images: [artwork],
     },
   };
 }

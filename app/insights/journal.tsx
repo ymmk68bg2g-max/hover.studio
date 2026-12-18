@@ -24,7 +24,7 @@ function Cover({ post, placement = "tile", locale }: ArticleProps & { placement?
   return (
     <figure className={"hvi-art" + (gear ? " hvi-gear" : "")} aria-hidden={!description}>
       <img
-        src={asset(gear ? "control.webp" : post.slug + ".webp")}
+        src={asset(gear ? "control.webp?v=2" : post.slug + ".webp")}
         width="1476"
         height="900"
         alt={description}
