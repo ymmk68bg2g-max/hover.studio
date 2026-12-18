@@ -64,10 +64,16 @@
 .sculpture { position: absolute; inset: 0 0 0 45%; }
 .knot {
   position: absolute;
-  inset: 0 0 max(52px, 9%);
+  inset: 0;
   isolation: isolate;
   background: var(--ink);
+  touch-action: pan-y pinch-zoom;
 }
+/* Keep the drawing above the controls, but allow dragging at the lower mark. */
+@media (width > 690px) {
+  .knot > :is(.canvas, .fallback) { height: calc(100% - max(52px, 9%)); }
+}
+.knot:has(.fallback) { pointer-events: none; }
 .canvas, .reveal, .fallback {
   position: absolute;
   inset: 0;
@@ -79,8 +85,8 @@
   user-select: none;
   -webkit-user-select: none;
 }
-.canvas { cursor: grab; }
-.canvas:active { cursor: grabbing; }
+.knot, .canvas { cursor: grab; }
+.knot:active, .canvas:active { cursor: grabbing; }
 .canvas[data-scene="type"] { outline-color: var(--paper); }
 .mark { position: absolute; width: 13px; height: 13px; pointer-events: none; }
 .mark::before, .mark::after { inset: 6px 0; background: #949490; }

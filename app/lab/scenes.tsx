@@ -55,6 +55,8 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
     let frame = 0, visible = false, disposed = false, last = 0;
     let w = 0, h = 0, time = 0;
     const knot = kind === "knot";
+    // Keep the entire gesture on one surface, including taps below the drawing.
+    const dragSurface = knot ? canvas.parentElement ?? canvas : canvas;
     const budget = new FrameBudget();
     const touch = matchMedia("(any-pointer: coarse)").matches;
     const origin = knot ? 0 : kind === "type" ? .32 : .59;
@@ -263,7 +265,7 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
         if (knot && drag) drag.gesture = "scroll";
         return;
       }
-      canvas.setPointerCapture(e.pointerId);
+      dragSurface.setPointerCapture(e.pointerId);
       if (turn) {
         turn = undefined;
         targetX = x;
@@ -327,12 +329,12 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
     window.addEventListener("resize", resize);
     canvas.addEventListener("contextlost", lost);
     canvas.addEventListener("contextrestored", restored);
-    canvas.addEventListener("pointerdown", down);
-    canvas.addEventListener("pointermove", move);
-    canvas.addEventListener("pointerup", release);
-    canvas.addEventListener("pointercancel", release);
-    canvas.addEventListener("lostpointercapture", release);
-    canvas.addEventListener("pointerleave", leave);
+    dragSurface.addEventListener("pointerdown", down);
+    dragSurface.addEventListener("pointermove", move);
+    dragSurface.addEventListener("pointerup", release);
+    dragSurface.addEventListener("pointercancel", release);
+    dragSurface.addEventListener("lostpointercapture", release);
+    dragSurface.addEventListener("pointerleave", leave);
     canvas.addEventListener("keydown", key);
     if (kind === "type") {
       document.fonts.load('600 184px "Inter Tight"', "HOVER ЇЄ").then(schedule, schedule);
@@ -351,12 +353,12 @@ function Surface({ kind, locale, preview, value, suspended, paused }: SceneProps
       window.removeEventListener("resize", resize);
       canvas.removeEventListener("contextlost", lost);
       canvas.removeEventListener("contextrestored", restored);
-      canvas.removeEventListener("pointerdown", down);
-      canvas.removeEventListener("pointermove", move);
-      canvas.removeEventListener("pointerup", release);
-      canvas.removeEventListener("pointercancel", release);
-      canvas.removeEventListener("lostpointercapture", release);
-      canvas.removeEventListener("pointerleave", leave);
+      dragSurface.removeEventListener("pointerdown", down);
+      dragSurface.removeEventListener("pointermove", move);
+      dragSurface.removeEventListener("pointerup", release);
+      dragSurface.removeEventListener("pointercancel", release);
+      dragSurface.removeEventListener("lostpointercapture", release);
+      dragSurface.removeEventListener("pointerleave", leave);
       canvas.removeEventListener("keydown", key);
     };
   }, [kind, preview, failed]);
