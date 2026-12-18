@@ -4,8 +4,8 @@
   --dim: #595955;
   --hot: #ff4a17;
   --line: #cdcdc7;
-  --pad: clamp(24px, 2.94vw, 80px);
   --g: clamp(20px, 2vw, 42px);
+  padding-inline: var(--site-gutter);
 }
 .hvi-page * {
   box-sizing: border-box;
@@ -52,11 +52,6 @@
 .hvi-page i {
   font-style: normal;
 }
-.hvi-page {
-  max-width: 2240px;
-  margin: auto;
-  padding-inline: var(--pad);
-}
 .hvi-page .hvi-mono,
 .hvi-page .hvi-sectionCap,
 .hvi-page .hvi-read,
@@ -100,6 +95,8 @@
   font-weight: 500;
   line-height: 0.92;
   font-size: clamp(54px, 7.95vw, 171px);
+  /* Align the visible H stem with the cover and rules, as in LAB. */
+  text-indent: -0.059em;
   letter-spacing: -0.034em;
   word-spacing: 0.026em;
   white-space: nowrap;
@@ -428,9 +425,6 @@
   }
 }
 @media (max-width: 760px) {
-  .hvi-page {
-    --pad: clamp(17px, 4.5vw, 24px);
-  }
   .hvi-page .hvi-mast {
     display: block;
     padding: 29px 0 24px;
